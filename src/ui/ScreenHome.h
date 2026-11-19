@@ -23,6 +23,11 @@ public:
     // Navigate directly to DM mode for the given contact.
     static void openDM(const uint8_t* pubKeyPrefix4, const char* name);
 
+    // Message popup > Q.Reply: open the conversation a message came from
+    // (DM, or its channel; the channel list if the channel isn't set up).
+    static void quickReply(bool isDirect, const uint8_t* pubKeyPrefix4,
+                           const char* sender, const char* channelName);
+
     // Called by UIScreen::tick for every received mesh message.
     static void appendMessage(const RxMessage& msg);
 

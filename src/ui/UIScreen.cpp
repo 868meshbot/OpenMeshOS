@@ -140,6 +140,16 @@ static lv_obj_t* s_ssTimeLbl         = nullptr;
 static lv_obj_t* s_ssNameLbl         = nullptr;
 static lv_obj_t* s_prevScreen        = nullptr;
 static lv_obj_t* s_notifyPopup       = nullptr;
+// What the popup's message came from, for Q.Reply (not the whole RxMessage:
+// internal RAM is short on the Cardputer).
+static bool      s_notifyIsDirect    = false;
+static uint8_t   s_notifyKey[4]      = {};
+static char      s_notifySender[32]  = {};
+static char      s_notifyChannel[32] = {};
+// Button pressed, acted on in tick(): the reply rebuilds screens, which
+// mustn't happen inside the popup's own click event.
+enum { NOTIFY_NONE = 0, NOTIFY_DISMISS, NOTIFY_REPLY };
+static uint8_t   s_notifyPending     = NOTIFY_NONE;
 // s_touchDismiss removed — touch is suppressed in touch_read during screensaver
 static bool      s_screenOff         = false;  // backlight fully off (beyond screensaver)
 static uint8_t   s_kbApplied         = 0xFF;   // last KB backlight value written (0xFF = force apply)
@@ -598,12 +608,40 @@ static void _activateScreensaver(bool analog = false, bool manual = false,
 
 // ---------- Notification popup helpers ----------
 
-static void _onNotifyPopupClick(lv_event_t* /*e*/)
+// Closes the popup and, for Q.Reply, opens the conversation. Called from
+// tick() and the key handler, never from inside the popup's events.
+static void _notifyAction(uint8_t action)
 {
-    if (!s_notifyPopup) return;
-    lv_obj_t* pop = s_notifyPopup;
-    s_notifyPopup = nullptr;
-    lv_obj_del(pop);
+    if (s_notifyPopup) {
+        lv_obj_t* pop = s_notifyPopup;
+        s_notifyPopup = nullptr;
+        lv_obj_del(pop);
+    }
+    if (action == NOTIFY_REPLY)
+        ScreenHome::quickReply(s_notifyIsDirect, s_notifyKey, s_notifySender, s_notifyChannel);
+}
+
+static void _onNotifyBtn(lv_event_t* e)
+{
+    s_notifyPending = (uint8_t)(intptr_t)lv_event_get_user_data(e);
+    if (s_notifyPopup) lv_obj_add_flag(s_notifyPopup, LV_OBJ_FLAG_HIDDEN);
+}
+
+static lv_obj_t* _notifyButton(lv_obj_t* parent, const char* text, lv_color_t col,
+                               uint8_t action)
+{
+    lv_obj_t* b = lv_btn_create(parent);
+    lv_obj_set_style_bg_color(b, col, LV_PART_MAIN);
+    lv_obj_set_style_radius(b, 4, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(b, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(b, 0, LV_PART_MAIN);
+    lv_obj_add_event_cb(b, _onNotifyBtn, LV_EVENT_CLICKED, (void*)(intptr_t)action);
+    lv_obj_t* l = lv_label_create(b);
+    lv_label_set_text(l, text);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_12, LV_PART_MAIN);
+    lv_obj_set_style_text_color(l, lv_color_white(), LV_PART_MAIN);
+    lv_obj_center(l);
+    return b;
 }
 
 static void _showNotifyPopup(const ops::RxMessage& msg)
@@ -614,11 +652,18 @@ static void _showNotifyPopup(const ops::RxMessage& msg)
         lv_obj_del(s_notifyPopup);
         s_notifyPopup = nullptr;
     }
+    s_notifyPending  = NOTIFY_NONE;
+    s_notifyIsDirect = msg.isDirect;
+    memcpy(s_notifyKey, msg.pubKeyPrefix, sizeof(s_notifyKey));
+    snprintf(s_notifySender, sizeof(s_notifySender), "%s", msg.senderName);
+    snprintf(s_notifyChannel, sizeof(s_notifyChannel), "%s", msg.channelName);
 
     lv_obj_t* parent = lv_scr_act();
     s_notifyPopup = lv_obj_create(parent);
-    // Room for 3 wrapped lines on the Cardputer, 4 on the T-Deck.
-    const lv_coord_t popH = OPS_SCREEN_H < 200 ? 100 : 118;
+    // Room for 3 wrapped lines on the Cardputer, 4 on the T-Deck, above the
+    // button row.
+    const lv_coord_t popH = OPS_SCREEN_H < 200 ? 116 : 136;
+    constexpr lv_coord_t BTN_H = 22;
     lv_obj_set_size(s_notifyPopup, OPS_SCREEN_W < 280 ? OPS_SCREEN_W - 8 : 260, popH);
     lv_obj_align(s_notifyPopup, LV_ALIGN_TOP_MID, 0, 8);
     lv_obj_set_style_bg_color(s_notifyPopup, lv_color_hex(0x222222), LV_PART_MAIN);
@@ -626,8 +671,10 @@ static void _showNotifyPopup(const ops::RxMessage& msg)
     lv_obj_set_style_border_width(s_notifyPopup, 1, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_notifyPopup, 8, LV_PART_MAIN);
     lv_obj_set_style_radius(s_notifyPopup, 6, LV_PART_MAIN);
+    // Clickable so a tap on the text doesn't reach the screen underneath;
+    // only the buttons act.
     lv_obj_add_flag(s_notifyPopup, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(s_notifyPopup, _onNotifyPopupClick, LV_EVENT_CLICKED, nullptr);
+    lv_obj_clear_flag(s_notifyPopup, LV_OBJ_FLAG_SCROLLABLE);
     // Deleted with its screen when that is rebuilt: drop the pointer, or the
     // next key "dismisses" a freed popup (and is swallowed).
     lv_obj_add_event_cb(s_notifyPopup, [](lv_event_t* e) {
@@ -661,21 +708,32 @@ static void _showNotifyPopup(const ops::RxMessage& msg)
     lv_obj_set_style_text_font(txtLbl, theme::bodyFont12(), LV_PART_MAIN);
     lv_obj_set_style_text_color(txtLbl, lv_color_white(), LV_PART_MAIN);
     lv_label_set_text(txtLbl, textBuf);
-    // Wrap, and end a message too long for the box with "..." above the hint
-    // (popup padding 8+8, header 20, hint 12).
-    lv_obj_set_size(txtLbl, LV_PCT(100), popH - 16 - 20 - 12);
+    // Wrap, and end a message too long for the box with "..." above the
+    // buttons (popup padding 8+8, header 20, buttons + gap).
+    lv_obj_set_size(txtLbl, LV_PCT(100), popH - 16 - 20 - BTN_H - 4);
     lv_label_set_long_mode(txtLbl, LV_LABEL_LONG_DOT);
     lv_obj_align(txtLbl, LV_ALIGN_TOP_LEFT, 0, 20);
 
+    // Theme colours (the green theme swaps GREEN to blue).
+#if OPS_KEYBOARD_ONLY
+    // Cardputer: Enter replies, Esc / Del closes (see the key handler).
     lv_obj_t* hint = lv_label_create(s_notifyPopup);
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_10, LV_PART_MAIN);
-    lv_obj_set_style_text_color(hint, lv_color_hex(0x666666), LV_PART_MAIN);
-#if OPS_KEYBOARD_ONLY
-    lv_label_set_text(hint, "any key to dismiss");
+    lv_obj_set_style_text_color(hint, lv_color_hex(0x888888), LV_PART_MAIN);
+    lv_label_set_text(hint, "Esc: close");
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_LEFT, 0, -5);
+    lv_obj_t* reply = _notifyButton(s_notifyPopup, LV_SYMBOL_NEW_LINE " Q.Reply",
+                                    theme::GREEN, NOTIFY_REPLY);
+    lv_obj_set_size(reply, 100, BTN_H);
+    lv_obj_align(reply, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
 #else
-    lv_label_set_text(hint, "tap to dismiss");
+    lv_obj_t* reply = _notifyButton(s_notifyPopup, "Q.Reply", theme::GREEN, NOTIFY_REPLY);
+    lv_obj_set_size(reply, LV_PCT(48), BTN_H);
+    lv_obj_align(reply, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+    lv_obj_t* dismiss = _notifyButton(s_notifyPopup, "Dismiss", theme::RED, NOTIFY_DISMISS);
+    lv_obj_set_size(dismiss, LV_PCT(48), BTN_H);
+    lv_obj_align(dismiss, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
 #endif
-    lv_obj_align(hint, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
 }
 
 // -----------------------------------------
@@ -807,6 +865,13 @@ void tick() {
 
     // Periodic advert (Advertise screen > Auto advertise)
     ops::autoadvert::tick();
+
+    // Message popup button pressed last frame.
+    if (s_notifyPending != NOTIFY_NONE) {
+        uint8_t a = s_notifyPending;
+        s_notifyPending = NOTIFY_NONE;
+        _notifyAction(a);
+    }
 
     // Heap trace (diagnosing internal-DRAM exhaustion: BLE "Malloc failed").
     // Logs every 10 s; read it next to the "UI: ... shown" lines to see which
@@ -987,11 +1052,16 @@ void tick() {
             } else {
                 s_lastActivityMs = now;
 #if OPS_KEYBOARD_ONLY
-                // No touch to tap the message popup away: any key closes it
-                // and is swallowed.
+                // Message popup: Enter = Q.Reply, Esc / Del closes it. Other
+                // keys go on to the screen underneath (typing isn't lost).
                 if (s_notifyPopup) {
-                    _onNotifyPopupClick(nullptr);
-                    k = 0;
+                    if (k == '\r' || k == '\n') {
+                        _notifyAction(NOTIFY_REPLY);
+                        k = 0;
+                    } else if (k == 27 || k == 8 || k == 127) {
+                        _notifyAction(NOTIFY_DISMISS);
+                        k = 0;
+                    }
                 }
                 // The arrow legends sit on ; , . / — outside a text box they
                 // move without Fn (Fn + key always moves, see Board.cpp).

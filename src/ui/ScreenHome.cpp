@@ -977,6 +977,20 @@ void ScreenHome::openDM(const uint8_t* pubKeyPrefix4, const char* name)
     _showChat();
 }
 
+// ── quickReply() ──────────────────────────────────────────────────────
+
+void ScreenHome::quickReply(bool isDirect, const uint8_t* pubKeyPrefix4,
+                            const char* sender, const char* channelName)
+{
+    if (isDirect) {
+        openDM(pubKeyPrefix4, sender);
+        return;
+    }
+    int slot = _tagToSlot(channelName && channelName[0] ? channelName : "Public");
+    if (slot >= 0) openChannel(slot);
+    else           show();
+}
+
 // ── show() ────────────────────────────────────────────────────────────
 
 void ScreenHome::show()
