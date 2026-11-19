@@ -160,10 +160,13 @@ single background task later. Not needed for v0.1.
 SPIFFS is wear-levelled by ESP-IDF but we minimise writes. Messages are
 append-only logs, rotated when they exceed quota.
 
-Config export/import (`ConfigExport.h/cpp`) copies all settings between
-SPIFFS and SD card using MeshCore-compatible binary formats. This lets users
-back up their config, share identities between devices, and restore after
-a reflash. See `docs/VERSIONING.md` for flash/recovery procedures.
+Moving to and from other MeshCore devices (`utils/Transfer.h/cpp`, parser in
+`utils/TransferParse.h/cpp`, windows in `ui/TransferUI.cpp`): a text file of
+`identity:` and `meshcore://` lines, imported from `/import/` and exported to
+`/export/` on the SD card. The format is described in `TransferParse.h`; the
+parser has host tests in `test/test_transfer_parse.cpp`. Backups between
+Saitama devices use the `/ops/` copy instead. See `docs/VERSIONING.md` for
+flash/recovery procedures.
 
 ## Build Flags
 

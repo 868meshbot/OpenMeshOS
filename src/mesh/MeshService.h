@@ -348,6 +348,9 @@ public:
     // ── Contact management ────────────────────────────────────────────
     // Preload a contact (full 32-byte key) into MeshCore routing table.
     void preloadContact(const uint8_t* pubKey32, const char* name);
+    // Replace the identity with an imported 64-byte private key. False if the
+    // key is invalid or couldn't be saved. Restart afterwards.
+    bool importIdentity(const uint8_t prv[64]);
     // Manually set routing path for a contact already in the mesh table.
     bool setContactPath(const uint8_t* prefix4, const uint8_t* pathBytes,
                         uint8_t numHops, uint8_t hashSz);

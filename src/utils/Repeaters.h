@@ -38,6 +38,9 @@ namespace repeaters {
     static constexpr int CAPACITY = OPS_REPEATERS_CAPACITY;
 
     void init();   // loads from SD; no-op if SD not mounted
+    // Many changes at once (import): save() only marks dirty until endBatch().
+    void beginBatch();
+    void endBatch();
     void save();   // writes /ops/repeaters.json
     // Reload from SD JSON and resave to NVS. Returns count loaded, or -1 on failure.
     int  reloadFromSD();

@@ -566,8 +566,19 @@ static void _mergeLateSd()
 #endif
 }
 
+static bool s_batch = false, s_batchDirty = false;
+
+void contacts::beginBatch() { s_batch = true; s_batchDirty = false; }
+
+void contacts::endBatch()
+{
+    s_batch = false;
+    if (s_batchDirty) save();
+}
+
 void contacts::save()
 {
+    if (s_batch) { s_batchDirty = true; return; }
     if (!s_sdChecked && sdcard::isMounted()) {
         _mergeLateSd();
         s_sdChecked = true;

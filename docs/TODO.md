@@ -115,4 +115,4 @@
 - [ ] Battery icon in status bar with live voltage
 - [x] OTA firmware update via SD card
 - [x] Release binary + checksums on GitHub
-- [x] Config export/import via SD card (ConfigExport.h/cpp)
+- [x] Import/export to other MeshCore devices via SD card (Transfer.h/cpp)

@@ -22,6 +22,7 @@
 // on/off config value are colored (green border/icon when on, muted text
 // when off) — see RowState in _addRow().
 
+#include "TransferUI.h"
 #include "ScreenSettings.h"
 #include "../features.h"
 #include "../utils/AutoAdvert.h"
@@ -6087,6 +6088,20 @@ static void _onBRRestore(lv_event_t* /*e*/)
     ESP.restart();
 }
 
+// Import / Export open their own full-screen windows over this dialog,
+// which closes first (the buttons live inside it).
+static void _onBRImport(lv_event_t* /*e*/)
+{
+    _brClose(nullptr);
+    openImportPicker();
+}
+
+static void _onBRExport(lv_event_t* /*e*/)
+{
+    _brClose(nullptr);
+    openExportDialog();
+}
+
 static void _openBackupRestoreDialog()
 {
     if (s_brModal) return;
@@ -6108,8 +6123,8 @@ static void _openBackupRestoreDialog()
     lv_obj_set_style_border_color(panel, theme::BORDER, 0);
     lv_obj_set_style_border_width(panel, 1, 0);
     lv_obj_set_style_radius(panel, 6, 0);
-    lv_obj_set_style_pad_all(panel, 10, 0);
-    lv_obj_set_style_pad_row(panel, 8, 0);
+    lv_obj_set_style_pad_all(panel, OPS_SCREEN_H < 200 ? 6 : 10, 0);
+    lv_obj_set_style_pad_row(panel, OPS_SCREEN_H < 200 ? 4 : 8, 0);
     lv_obj_clear_flag(panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_flex_flow(panel, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(panel,
@@ -6120,10 +6135,13 @@ static void _openBackupRestoreDialog()
     lv_obj_set_style_text_color(title, theme::ACCENT, 0);
     lv_obj_set_style_text_font(title, &lv_font_montserrat_12, 0);
 
-    lv_obj_t* sub = lv_label_create(panel);
-    lv_label_set_text(sub, "contacts / repeaters / settings");
-    lv_obj_set_style_text_color(sub, theme::TEXT_MUTED, 0);
-    lv_obj_set_style_text_font(sub, &lv_font_montserrat_10, 0);
+    if (OPS_SCREEN_H >= 200) {   // no room on the Cardputer
+        lv_obj_t* sub = lv_label_create(panel);
+        lv_label_set_text(sub, "Backup / Restore: this device's /ops copy\n"
+                               "Import / Export: to and from other devices");
+        lv_obj_set_style_text_color(sub, theme::TEXT_MUTED, 0);
+        lv_obj_set_style_text_font(sub, &lv_font_montserrat_10, 0);
+    }
 
     // Status line
     s_brStatus = lv_label_create(panel);
@@ -6171,6 +6189,20 @@ static void _openBackupRestoreDialog()
     lv_obj_t* closeBtn = lv_obj_get_child(btnRow, 2);
     lv_obj_set_style_border_color(closeBtn, theme::BORDER, 0);
     lv_obj_set_style_border_width(closeBtn, 1, 0);
+
+    // Second row: moving to / from other MeshCore devices (utils/Transfer.h)
+    btnRow = lv_obj_create(panel);
+    lv_obj_set_size(btnRow, 236, 32);
+    lv_obj_set_style_bg_opa(btnRow, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(btnRow, 0, 0);
+    lv_obj_set_style_pad_all(btnRow, 0, 0);
+    lv_obj_set_style_pad_column(btnRow, 4, 0);
+    lv_obj_clear_flag(btnRow, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_flex_flow(btnRow, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(btnRow,
+        LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    makeBtn(LV_SYMBOL_DOWNLOAD " Import", theme::PRIMARY, _onBRImport);
+    makeBtn(LV_SYMBOL_UPLOAD " Export",   theme::PRIMARY, _onBRExport);
 }
 
 // ── Theme dialog ─────────────────────────────────────────────────────

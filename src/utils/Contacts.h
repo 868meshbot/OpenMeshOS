@@ -58,6 +58,9 @@ namespace contacts {
     static constexpr int CAPACITY = OPS_CONTACTS_CAPACITY;
 
     void init();
+    // Many changes at once (import): save() only marks dirty until endBatch().
+    void beginBatch();
+    void endBatch();
     void save();
     // Reload from SD JSON and resave to NVS. Returns count loaded, or -1 on failure.
     int  reloadFromSD();

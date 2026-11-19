@@ -2701,6 +2701,28 @@ public:
         OPS_LOG("Mesh", "Identity regenerated");
     }
 
+    // Replaces the node identity with an imported private key (transfer file
+    // or companion app). Saved like regenerateIdentity(); the caller restarts,
+    // which also drops every cached shared secret made with the old key.
+    bool importIdentity(const uint8_t prv[64]) {
+        if (!mesh::LocalIdentity::validatePrivateKey(prv)) return false;
+        if (_identityLocked) {
+            if (!ops::idbackup::setAside()) return false;
+            _identityLocked = false;
+        }
+        mesh::LocalIdentity id;
+        id.readFrom(prv, 64);
+        self_id = id;
+        if (LittleFS.begin(false)) {
+            IdentityStore store(LittleFS, "/mesh");
+            store.begin();
+            store.save("self", self_id, _callsign);
+        }
+        _saveIdentityBackups();
+        OPS_LOG("Mesh", "Identity imported");
+        return true;
+    }
+
     void syncChannelSlot(int cfgSlot) {
         if (cfgSlot < 0 || cfgSlot > 9) return;
         const auto& cfg = config::get();
@@ -4117,6 +4139,10 @@ void MeshService::setCallsign(const char* cs) {
 
 void MeshService::regenerateIdentity() {
     if (_initialized) the_mesh.regenerateIdentity();
+}
+
+bool MeshService::importIdentity(const uint8_t prv[64]) {
+    return _initialized && the_mesh.importIdentity(prv);
 }
 
 void MeshService::preloadContact(const uint8_t* pubKey32, const char* name) {

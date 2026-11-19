@@ -58,6 +58,7 @@
 #include <Preferences.h>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
+#include "../utils/Transfer.h"
 
 namespace ops { namespace ui {
 
@@ -86,7 +87,7 @@ static const char* kCmdList[] = {
     "advert", "adverts", "autorep", "battery", "bl", "card", "ch3", "ch4", "ch5",
     "channel", "channels", "chscan", "clearcontacts", "clearmessages",
     "clearrep", "clock", "contacts", "control", "filemgr", "find", "get",
-    "getpath", "gps", "help", "i2c", "identity", "import",
+    "export", "getpath", "gps", "help", "i2c", "identity", "import",
 #if OPS_FEAT_KB_BACKLIGHT
     "kbbl",
 #endif
@@ -800,6 +801,8 @@ void ScreenTerminal::_dispatch(const char* raw) {
         appendLine("  get radio");
         appendLine("  card");
         appendLine("  import {biz card}");
+        appendLine("  import <file.txt> [--identity]  - from /import on SD");
+        appendLine("  export [--with-key]   - contacts/channels to /export");
         appendLine("  clock [analog]");
         appendLine("  saitama-scr   - show the Saitama screensaver");
         appendLine("  time <epoch-seconds>");
@@ -2128,6 +2131,50 @@ void ScreenTerminal::_dispatch(const char* raw) {
         lv_task_handler();  // flush LVGL before restart
         delay(2000);
         ESP.restart();
+        return;
+    }
+
+    // ── export [--with-key] ───────────────────────────────────────────
+    if (strcmp(cmd, "export") == 0) {
+        bool withKey = strstr(args, "--with-key") != nullptr;
+        char path[96];
+        int count = 0;
+        if (!ops::transfer::exportAll(withKey, path, sizeof(path), &count)) {
+            appendLine("Export failed: SD card not writable.");
+            return;
+        }
+        char buf[128];
+        snprintf(buf, sizeof(buf), "Exported %d entries to %s", count, path);
+        appendLine(buf);
+        if (withKey) appendLine("WARNING: the file holds your private key unencrypted.");
+        return;
+    }
+
+    // ── import <file.txt> [--identity] ────────────────────────────────
+    if (strcmp(cmd, "import") == 0 && strstr(args, ".txt")) {
+        char name[64] = {};
+        size_t i = 0;
+        while (args[i] && args[i] != ' ' && i < sizeof(name) - 1) { name[i] = args[i]; i++; }
+        const char* base = strrchr(name, '/');
+        base = base ? base + 1 : name;           // accept /import/x.txt or x.txt
+        bool withId = strstr(args, "--identity") != nullptr;
+        ops::transfer::Preview p;
+        if (!ops::transfer::scan(base, p)) { appendLine("Can't read /import/<file>.txt"); return; }
+        ops::transfer::Result r;
+        ops::transfer::apply(base, withId, true, true, r);
+        char buf[140];
+        snprintf(buf, sizeof(buf), "Added %d contacts, %d repeaters, %d channels; %d skipped.",
+                 r.contactsAdded, r.repeatersAdded, r.channelsAdded, r.skipped + p.bad);
+        appendLine(buf);
+        if (p.hasIdentity && !withId && !p.identitySame)
+            appendLine("The file has an identity: add --identity to replace yours.");
+        if (r.identityFailed) appendLine("Identity NOT imported (invalid key or save failed).");
+        if (r.identityImported) {
+            appendLine("Identity imported. Restarting in 2s...");
+            lv_task_handler();
+            delay(2000);
+            ESP.restart();
+        }
         return;
     }
 
