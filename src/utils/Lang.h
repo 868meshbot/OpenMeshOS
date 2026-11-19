@@ -61,5 +61,14 @@ extern const char* const kLangNames[LANG_COUNT];
 
 const char* tr(TrKey key);
 
+// Phrase translation for the everyday screens (launcher, Chat, Contacts,
+// message popup, common buttons): pass the English text, get it in the
+// current language. Unknown phrases and English come back unchanged, so the
+// English literal stays the key and the fallback.
+const char* tx(const char* en);
+
+// Current language (LANG_EN if the setting is out of range).
+uint8_t current();
+
 }  // namespace lang
 }  // namespace ops

@@ -30,6 +30,7 @@
 #include "Theme.h"
 #include "Emoji.h"
 #include "../utils/Config.h"
+#include "../utils/Lang.h"
 #include "../utils/Contacts.h"
 #include "../utils/AutoAdvert.h"
 #include "../utils/Log.h"
@@ -179,6 +180,29 @@ static uint32_t  s_advertSentAt       = 0;
 
 // ── App grid descriptors ─────────────────────────────────────────────
 struct AppItem { const char* symbol; const char* label; };
+
+// Tile labels and the English name each shows, so a language change can
+// relabel them in place (the cached launcher isn't rebuilt). The English
+// name stays the tile's click data.
+static constexpr int kMaxTileLbls = 32;
+static struct { lv_obj_t* lbl; const char* en; } s_tileLbls[kMaxTileLbls];
+static int     s_tileLblCount = 0;
+static uint8_t s_tileLang     = 0;
+
+static void _tileLabel(lv_obj_t* lbl, const char* en)
+{
+    lv_label_set_text(lbl, ops::lang::tx(en));
+    if (s_tileLblCount < kMaxTileLbls) s_tileLbls[s_tileLblCount++] = { lbl, en };
+    s_tileLang = ops::lang::current();
+}
+
+static void _relabelTiles()
+{
+    if (s_tileLang == ops::lang::current()) return;
+    for (int i = 0; i < s_tileLblCount; i++)
+        if (s_tileLbls[i].lbl) lv_label_set_text(s_tileLbls[i].lbl, ops::lang::tx(s_tileLbls[i].en));
+    s_tileLang = ops::lang::current();
+}
 
 static const AppItem kApps[12] = {
     { LV_SYMBOL_ENVELOPE,  "Chat"      },  // row 0
@@ -703,7 +727,7 @@ static void _buildHomePage(lv_obj_t* page, lv_event_cb_t onClick)
         lv_obj_set_style_text_font(icon, &lv_font_montserrat_14, 0);
 
         lv_obj_t* lbl = lv_label_create(b);
-        lv_label_set_text(lbl, kHomeApps[i].label);
+        _tileLabel(lbl, kHomeApps[i].label);
         lv_obj_set_style_text_color(lbl, theme::TEXT, 0);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
 
@@ -863,6 +887,7 @@ void ScreenLauncher::show() {
     }
 
     refreshUnreadDot();
+    _relabelTiles();   // Settings > Language changed since they were built
 
     // Always land on the home page — scroll snap can latch to another page
     // on first render.
@@ -1041,7 +1066,7 @@ void ScreenLauncher::_buildGrid(lv_obj_t* parent) {
             ops::emoji::emojiFont(&lv_font_montserrat_14), 0);
 
         lv_obj_t* lbl = lv_label_create(cell);
-        lv_label_set_text(lbl, kApps[i].label);
+        _tileLabel(lbl, kApps[i].label);
         lv_obj_set_style_text_color(lbl, theme::TEXT, 0);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
 
@@ -1110,7 +1135,7 @@ void ScreenLauncher::_buildGrid(lv_obj_t* parent) {
             ops::emoji::emojiFont(&lv_font_montserrat_14), 0);
 
         lv_obj_t* lbl = lv_label_create(cell);
-        lv_label_set_text(lbl, kApps2[i].label);
+        _tileLabel(lbl, kApps2[i].label);
         lv_obj_set_style_text_color(lbl, theme::TEXT, 0);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
 

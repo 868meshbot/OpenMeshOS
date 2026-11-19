@@ -56,6 +56,7 @@
 #include "../hardware/Board.h"
 #include "../mesh/MeshService.h"
 #include "../utils/Config.h"
+#include "../utils/Lang.h"
 #include "../utils/Contacts.h"
 #include "../utils/Log.h"
 #include "../utils/LoopStats.h"
@@ -637,7 +638,7 @@ static lv_obj_t* _notifyButton(lv_obj_t* parent, const char* text, lv_color_t co
     lv_obj_set_style_pad_all(b, 0, LV_PART_MAIN);
     lv_obj_add_event_cb(b, _onNotifyBtn, LV_EVENT_CLICKED, (void*)(intptr_t)action);
     lv_obj_t* l = lv_label_create(b);
-    lv_label_set_text(l, text);
+    lv_label_set_text(l, ops::lang::tx(text));
     lv_obj_set_style_text_font(l, &lv_font_montserrat_12, LV_PART_MAIN);
     lv_obj_set_style_text_color(l, lv_color_white(), LV_PART_MAIN);
     lv_obj_center(l);
@@ -691,7 +692,7 @@ static void _showNotifyPopup(const ops::RxMessage& msg)
 
     char hdr[64];
     if (msg.isDirect)
-        snprintf(hdr, sizeof(hdr), "DM from %s", nameBuf);
+        snprintf(hdr, sizeof(hdr), "%s %s", ops::lang::tx("DM from"), nameBuf);
     else
         snprintf(hdr, sizeof(hdr), "#%s  %s",
                  msg.channelName[0] ? msg.channelName : "?", nameBuf);
@@ -720,7 +721,7 @@ static void _showNotifyPopup(const ops::RxMessage& msg)
     lv_obj_t* hint = lv_label_create(s_notifyPopup);
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_10, LV_PART_MAIN);
     lv_obj_set_style_text_color(hint, lv_color_hex(0x888888), LV_PART_MAIN);
-    lv_label_set_text(hint, "Esc: close");
+    lv_label_set_text(hint, ops::lang::tx("Esc: close"));
     lv_obj_align(hint, LV_ALIGN_BOTTOM_LEFT, 0, -5);
     lv_obj_t* reply = _notifyButton(s_notifyPopup, LV_SYMBOL_NEW_LINE " Q.Reply",
                                     theme::GREEN, NOTIFY_REPLY);

@@ -46,6 +46,7 @@
 #include "AdvertWindow.h"
 #include "../../hardware/Board.h"
 #include "../../utils/Config.h"
+#include "../../utils/Lang.h"
 #include "../../utils/Contacts.h"
 #include "../../utils/Repeaters.h"
 #include "../../utils/LvMem.h"
@@ -97,7 +98,7 @@ static void _openApp(int i)
                 (unsigned)lvmem::largestFree());
         if (lvmem::largestFree() < lvmem::OPEN_MIN_BLOCK / 2 &&
             i != APP_COUNT - 1) {   // Settings is last
-            ops::ui::showNotice("Low memory: restart, or turn off Bluetooth");
+            ops::ui::showNotice(lang::tx("Low memory: restart, or turn off Bluetooth"));
             return;
         }
     }
@@ -106,6 +107,7 @@ static void _openApp(int i)
 
 static lv_obj_t* s_body = nullptr;         // the list or the carousel
 static int       s_builtStyle = -1;        // launcherStyle s_body was built for
+static int       s_builtLang  = -1;        // UI language the list rows were built in
 static lv_obj_t* s_list = nullptr;
 static lv_obj_t* s_rows[APP_COUNT] = {};
 static lv_obj_t* s_unreadDot = nullptr;    // on the Chat row
@@ -150,34 +152,34 @@ static void _subtitle(int i, char* buf, size_t n)
 {
     const char* name = kApps[i].name;
     if (!strcmp(name, "Chat")) {
-        if (contacts::anyUnread()) snprintf(buf, n, "#FF453A " LV_SYMBOL_BULLET "# New messages");
-        else                       snprintf(buf, n, "Channels and DMs");
+        if (contacts::anyUnread()) snprintf(buf, n, "#FF453A " LV_SYMBOL_BULLET "# %s", lang::tx("New messages"));
+        else                       snprintf(buf, n, "%s", lang::tx("Channels and DMs"));
     } else if (!strcmp(name, "Contacts")) {
-        snprintf(buf, n, "%d saved", contacts::count());
+        snprintf(buf, n, "%d %s", contacts::count(), lang::tx("saved"));
     } else if (!strcmp(name, "Repeaters")) {
-        snprintf(buf, n, "%d known", repeaters::count());
+        snprintf(buf, n, "%d %s", repeaters::count(), lang::tx("known"));
     } else if (!strcmp(name, "Heard")) {
-        snprintf(buf, n, "%d heard this session", MeshService::instance().peerCount());
+        snprintf(buf, n, "%d %s", MeshService::instance().peerCount(), lang::tx("heard this session"));
     } else if (!strcmp(name, "Finder")) {
-        snprintf(buf, n, "Find a node");
+        snprintf(buf, n, "%s", lang::tx("Find a node"));
     } else if (!strcmp(name, "Advert")) {
-        snprintf(buf, n, "Announce this node");
+        snprintf(buf, n, "%s", lang::tx("Announce this node"));
     } else if (!strcmp(name, "Regions")) {
         const char* sc = config::get().scopeTag;
-        if (sc[0]) snprintf(buf, n, "Scope: %s", sc);
-        else       snprintf(buf, n, "No scope");
+        if (sc[0]) snprintf(buf, n, "%s: %s", lang::tx("Scope"), sc);
+        else       snprintf(buf, n, "%s", lang::tx("No scope"));
     } else if (!strcmp(name, "Signal")) {
-        snprintf(buf, n, "Radio stats");
+        snprintf(buf, n, "%s", lang::tx("Radio stats"));
     } else if (!strcmp(name, "GPS")) {
-        if (config::get().gpsMode == 0)          snprintf(buf, n, "Off");
-        else if (Board::instance().hasGPSFix())  snprintf(buf, n, "Fix");
-        else                                     snprintf(buf, n, "No fix");
+        if (config::get().gpsMode == 0)          snprintf(buf, n, "%s", lang::tx("Off"));
+        else if (Board::instance().hasGPSFix())  snprintf(buf, n, "%s", lang::tx("Fix"));
+        else                                     snprintf(buf, n, "%s", lang::tx("No fix"));
     } else if (!strcmp(name, "Map")) {
-        snprintf(buf, n, "Offline map");
+        snprintf(buf, n, "%s", lang::tx("Offline map"));
     } else if (!strcmp(name, "Terminal")) {
-        snprintf(buf, n, "Commands and log");
+        snprintf(buf, n, "%s", lang::tx("Commands and log"));
     } else {
-        snprintf(buf, n, "Device setup");
+        snprintf(buf, n, "%s", lang::tx("Device setup"));
     }
 }
 
@@ -187,9 +189,9 @@ static void _fillCarousel()
         if (!s_slot[k]) continue;
         int i = _wrap(s_sel + k - CAR_MID);
         lv_label_set_text(s_slotIcon[k], kApps[i].icon);
-        lv_label_set_text(s_slotName[k], kApps[i].name);
+        lv_label_set_text(s_slotName[k], lang::tx(kApps[i].name));
     }
-    if (s_carName) lv_label_set_text(s_carName, kApps[s_sel].name);
+    if (s_carName) lv_label_set_text(s_carName, lang::tx(kApps[s_sel].name));
     if (s_carSub) {
         char buf[40];
         _subtitle(s_sel, buf, sizeof(buf));
@@ -332,8 +334,11 @@ void ScreenLauncher::show()
         refreshStatus(config::get().gpsMode, b.hasGPSFix(), 0);
         refreshBluetooth(config::get().bluetoothEnabled);
     }
-    if (s_builtStyle != (int)config::get().launcherStyle)
-        _buildGrid(_screen);   // first show, or Settings > Launcher changed
+    if (s_builtStyle != (int)config::get().launcherStyle ||
+        s_builtLang != (int)lang::current()) {
+        _buildGrid(_screen);   // first show, or Settings > Launcher / Language changed
+        s_builtLang = (int)lang::current();
+    }
     refreshUnreadDot();
     lv_scr_load(_screen);
     _updateHighlight();
@@ -446,7 +451,7 @@ void ScreenLauncher::_buildGrid(lv_obj_t* parent)
         lv_obj_set_style_text_font(ic, &lv_font_montserrat_12, 0);
 
         lv_obj_t* nm = lv_label_create(row);
-        lv_label_set_text(nm, kApps[i].name);
+        lv_label_set_text(nm, lang::tx(kApps[i].name));
         lv_obj_set_flex_grow(nm, 1);
         lv_obj_set_style_text_color(nm, theme::TEXT, 0);
         lv_obj_set_style_text_font(nm, &lv_font_montserrat_12, 0);

@@ -13,6 +13,7 @@
 #include "../mesh/MeshService.h"
 #include "../utils/Contacts.h"
 #include "../utils/Config.h"
+#include "../utils/Lang.h"
 #include "../utils/Log.h"
 #include "../hardware/Board.h"
 #include <cstdio>
@@ -193,7 +194,7 @@ void ScreenContacts::_build()
     lv_obj_center(homeLbl);
 
     char title[28];
-    snprintf(title, sizeof(title), "Contacts (%d)", cnt);
+    snprintf(title, sizeof(title), "%s (%d)", lang::tx("Contacts"), cnt);
     lv_obj_t* titleLbl = lv_label_create(bar);
     lv_label_set_text(titleLbl, title);
     lv_obj_set_style_text_color(titleLbl, theme::TEXT, 0);
@@ -217,7 +218,7 @@ void ScreenContacts::_build()
 
     if (cnt == 0) {
         lv_obj_t* empty = lv_label_create(list);
-        lv_label_set_text(empty, "No contacts saved.\nGo to Heard to save stations.");
+        lv_label_set_text(empty, lang::tx("No contacts saved.\nGo to Heard to save stations."));
         lv_obj_set_style_text_color(empty, theme::TEXT_MUTED, 0);
         lv_obj_set_style_text_font(empty, &lv_font_montserrat_10, 0);
         lv_obj_set_style_pad_all(empty, 8, 0);
@@ -486,7 +487,7 @@ void ScreenContacts::_onRowClick(lv_event_t* e)
         if (enabled) lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, overlay);
         else         lv_obj_add_state(btn, LV_STATE_DISABLED);
         lv_obj_t* lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, label);
+        lv_label_set_text(lbl, lang::tx(label));
         lv_obj_set_style_text_color(lbl, enabled ? fg : theme::BORDER, 0);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
         lv_obj_center(lbl);
@@ -675,7 +676,7 @@ static void _openDetailsBox(const Contact& c)
         lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START);
         lv_obj_t* l = lv_label_create(r);
-        lv_label_set_text(l, label);
+        lv_label_set_text(l, lang::tx(label));
         lv_obj_set_width(l, 72);
         lv_obj_set_style_text_color(l, theme::TEXT_MUTED, 0);
         lv_obj_set_style_text_font(l, &lv_font_montserrat_10, 0);
@@ -755,7 +756,7 @@ static void _openDetailsBox(const Contact& c)
     row("Position", buf, theme::TEXT);
 
     // Telemetry: none is requested from contacts, so none is stored
-    row("Telemetry", "none received", theme::TEXT_MUTED);
+    row("Telemetry", lang::tx("none received"), theme::TEXT_MUTED);
 
     // Full public key — least used, last
     bool hasKey = false;
@@ -778,7 +779,7 @@ static void _openDetailsBox(const Contact& c)
     lv_obj_set_style_shadow_width(btn, 0, 0);
     lv_obj_add_event_cb(btn, _onDetailsClose, LV_EVENT_CLICKED, overlay);
     lv_obj_t* l = lv_label_create(btn);
-    lv_label_set_text(l, "Close");
+    lv_label_set_text(l, lang::tx("Close"));
     lv_obj_set_style_text_color(l, theme::TEXT, 0);
     lv_obj_set_style_text_font(l, &lv_font_montserrat_12, 0);
     lv_obj_center(l);
@@ -857,7 +858,7 @@ void ScreenContacts::_onPopupShareQR(lv_event_t* e)
     }
 
     char title[48];
-    snprintf(title, sizeof(title), "Contact: %s", c.name);
+    snprintf(title, sizeof(title), "%s: %s", lang::tx("Contact"), c.name);
     ops::ui::showQrPopup(title, data);
 }
 
@@ -898,7 +899,7 @@ void ScreenContacts::_showSetPathDialog()
 
     // Title
     char titleBuf[48];
-    snprintf(titleBuf, sizeof(titleBuf), "Set Path: %s", c.name);
+    snprintf(titleBuf, sizeof(titleBuf), "%s: %s", lang::tx("Set Path"), c.name);
     lv_obj_t* titleLbl = lv_label_create(box);
     lv_label_set_text(titleLbl, titleBuf);
     lv_obj_set_width(titleLbl, 220);
@@ -956,7 +957,7 @@ void ScreenContacts::_showSetPathDialog()
     lv_obj_set_flex_align(szRow, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
     lv_obj_t* szLabel = lv_label_create(szRow);
-    lv_label_set_text(szLabel, "Hash size:");
+    lv_label_set_text(szLabel, lang::tx("Hash size:"));
     lv_obj_set_style_text_color(szLabel, theme::TEXT_MUTED, 0);
     lv_obj_set_style_text_font(szLabel, &lv_font_montserrat_10, 0);
 
@@ -1019,7 +1020,7 @@ void ScreenContacts::_showSetPathDialog()
         lv_obj_set_style_shadow_width(btn, 0, 0);
         lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, overlay);
         lv_obj_t* lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, label);
+        lv_label_set_text(lbl, lang::tx(label));
         lv_obj_set_style_text_color(lbl, fg, 0);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
         lv_obj_center(lbl);

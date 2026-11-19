@@ -4,6 +4,7 @@
 #include "KeyNav.h"
 #include "../Theme.h"
 #include "../../features.h"
+#include "../../utils/Lang.h"
 #include <lvgl.h>
 #include <string.h>
 #include <ctype.h>
@@ -470,6 +471,21 @@ bool handleEnter()
     return true;
 }
 
+// Label text ends with the current language's Close / Cancel / Exit (an
+// LVGL symbol may come first).
+static bool _isTranslatedClose(const char* t)
+{
+    if (!t || ops::lang::current() == 0) return false;
+    static const char* const kWords[] = { "Close", "Cancel", "Exit" };
+    size_t tl = strlen(t);
+    for (const char* w : kWords) {
+        const char* tw = ops::lang::tx(w);
+        size_t wl = strlen(tw);
+        if (tl >= wl && strcmp(t + tl - wl, tw) == 0) return true;
+    }
+    return false;
+}
+
 // A button in the overlay whose label reads like "close".
 static lv_obj_t* _findCloseBtn(lv_obj_t* parent)
 {
@@ -481,8 +497,10 @@ static lv_obj_t* _findCloseBtn(lv_obj_t* parent)
             const char* t = lv_label_get_text(c);
             char low[16] = {};
             for (int k = 0; t && t[k] && k < 15; k++) low[k] = (char)tolower((unsigned char)t[k]);
+            // English, or the translated button words (Settings > Language).
             if (strstr(low, "close") || strstr(low, "cancel") || strstr(low, "exit") ||
-                strstr(low, "back")  || !strcmp(low, LV_SYMBOL_CLOSE)) {
+                strstr(low, "back")  || !strcmp(low, LV_SYMBOL_CLOSE) ||
+                _isTranslatedClose(t)) {
                 lv_obj_t* p = lv_obj_get_parent(c);
                 if (p && lv_obj_has_flag(p, LV_OBJ_FLAG_CLICKABLE) && _hasHandlers(p)) return p;
             }

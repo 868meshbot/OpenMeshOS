@@ -34,6 +34,7 @@
 #include "Emoji.h"
 #include "emoji/emoji_data.h"
 #include "../utils/Config.h"
+#include "../utils/Lang.h"
 #include "../utils/Regions.h"
 #include "ScopePicker.h"
 #include "ListFilter.h"
@@ -767,7 +768,7 @@ void ScreenHome::_addBubble(int         histIdx,
         char hopBuf[56];
         const bool hasPath = pathStr && pathStr[0];
         if (hops == 0)
-            snprintf(hopBuf, sizeof(hopBuf), "Direct");
+            snprintf(hopBuf, sizeof(hopBuf), "%s", lang::tx("Direct"));
         else if (hops == 1)
             snprintf(hopBuf, sizeof(hopBuf), hasPath ? "1 hop  %s" : "1 hop", pathStr);
         else
@@ -1277,7 +1278,7 @@ static void _setRowSubtitle(lv_obj_t* lbl, bool hasMsg, const char* sender, uint
 {
     if (!lbl || !lv_obj_is_valid(lbl)) return;
     if (!hasMsg) {
-        lv_label_set_text(lbl, "No messages yet");
+        lv_label_set_text(lbl, lang::tx("No messages yet"));
         return;
     }
     char timeBuf[8];
@@ -1487,7 +1488,7 @@ void ScreenHome::_showList()
     lv_obj_center(homeLbl);
 
     lv_obj_t* titleLbl = lv_label_create(hdr);
-    lv_label_set_text(titleLbl, "Channels");
+    lv_label_set_text(titleLbl, lang::tx("Channels"));
     lv_obj_set_style_text_color(titleLbl, theme::TEXT, 0);
     lv_obj_set_style_text_font(titleLbl, &lv_font_montserrat_12, 0);
     lv_obj_set_flex_grow(titleLbl, 1);
@@ -1749,7 +1750,7 @@ void ScreenHome::_showList()
     // Plain text only: this string lands in the name label, which uses
     // bodyFont (no FontAwesome glyphs). The phone icon is already drawn in
     // this row's avatar by addRow()'s chIdx < 0 branch.
-    addRow(-1, "Direct Messages", false);
+    addRow(-1, lang::tx("Direct Messages"), false);
 
     lv_scr_load(s_listScreen);
     if (oldChat) lv_obj_del(oldChat);
@@ -1849,7 +1850,7 @@ void ScreenHome::_showChat()
         snprintf(titleBuf, sizeof(titleBuf), "%s", n);
     } else {
         const char* n = cfg.channels[s_sendMode].name;
-        snprintf(titleBuf, sizeof(titleBuf), "%s", n[0] ? n : "Channel");
+        snprintf(titleBuf, sizeof(titleBuf), "%s", n[0] ? n : lang::tx("Channel"));
     }
 
     lv_obj_t* titleLbl = lv_label_create(hdr);
@@ -1895,7 +1896,7 @@ void ScreenHome::_showChat()
     lv_obj_set_style_border_color(_textarea, theme::BORDER, 0);
     lv_obj_set_style_border_color(_textarea, theme::ACCENT, LV_STATE_FOCUSED);
     lv_obj_set_style_text_font(_textarea, theme::bodyFont10(), 0);  // emoji-capable
-    lv_textarea_set_placeholder_text(_textarea, "Type a message...");
+    lv_textarea_set_placeholder_text(_textarea, lang::tx("Type a message..."));
     lv_textarea_set_one_line(_textarea, true);
     lv_obj_add_event_cb(_textarea, _onSend,    LV_EVENT_READY, nullptr);
     lv_obj_add_event_cb(_textarea, _onChatKey, LV_EVENT_KEY,   nullptr);
@@ -2012,7 +2013,7 @@ void ScreenHome::_openActionPopup(int chIdx)
         lv_group_remove_obj(btn);
         lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, ud);
         lv_obj_t* lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, label);
+        lv_label_set_text(lbl, lang::tx(label));
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
         lv_obj_set_style_text_color(lbl, theme::TEXT, 0);
         lv_obj_center(lbl);
@@ -2025,8 +2026,9 @@ void ScreenHome::_openActionPopup(int chIdx)
     mkBtn("Clear Messages", theme::ORANGE,  _onActionClear,  (void*)(intptr_t)chIdx);
     {
         bool notifyOn = cfg.channels[chIdx].notify;
-        char notifyLabel[20];
-        snprintf(notifyLabel, sizeof(notifyLabel), "Notify: %s", notifyOn ? "On" : "Off");
+        char notifyLabel[32];
+        snprintf(notifyLabel, sizeof(notifyLabel), "%s: %s", lang::tx("Notify"),
+                 notifyOn ? lang::tx("On") : lang::tx("Off"));
         mkBtn(notifyLabel, notifyOn ? theme::GREEN : theme::BG, _onActionNotify, (void*)(intptr_t)chIdx);
     }
     if (chIdx != 0)
@@ -2108,7 +2110,7 @@ void ScreenHome::_openAddChannelDialog()
     lv_obj_set_flex_align(box, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
 
     lv_obj_t* titleLbl = lv_label_create(box);
-    lv_label_set_text(titleLbl, "Add Channel");
+    lv_label_set_text(titleLbl, lang::tx("Add Channel"));
     lv_obj_set_style_text_color(titleLbl, theme::ACCENT, 0);
     lv_obj_set_style_text_font(titleLbl, &lv_font_montserrat_12, 0);
 
@@ -2132,7 +2134,7 @@ void ScreenHome::_openAddChannelDialog()
         return ta;
     };
 
-    mkLabel("Name (start with # for standard PSK):");
+    mkLabel(lang::tx("Name (start with # for standard PSK):"));
     s_addNameTa = mkTa(31);
     lv_textarea_set_placeholder_text(s_addNameTa, "e.g. #Mesh or MyGroup");
     lv_obj_add_event_cb(s_addNameTa, _onAddNameChanged, LV_EVENT_VALUE_CHANGED, nullptr);
@@ -2141,7 +2143,7 @@ void ScreenHome::_openAddChannelDialog()
     s_addPskTa = mkTa(32);
     lv_textarea_set_placeholder_text(s_addPskTa, "auto-random if blank");
 
-    mkLabel("Scope:");
+    mkLabel(lang::tx("Scope:"));
     lv_obj_t* addScopeBtn = nullptr;
     s_addScopeDd = ops::ui::scopepick::createRow(box, "", false, &addScopeBtn);
     lv_obj_set_width(lv_obj_get_parent(s_addScopeDd), 238);
@@ -2167,7 +2169,7 @@ void ScreenHome::_openAddChannelDialog()
     lv_group_remove_obj(saveBtn);
     lv_obj_add_event_cb(saveBtn, _onAddSave, LV_EVENT_CLICKED, nullptr);
     lv_obj_t* saveLbl = lv_label_create(saveBtn);
-    lv_label_set_text(saveLbl, "Save");
+    lv_label_set_text(saveLbl, lang::tx("Save"));
     lv_obj_set_style_text_font(saveLbl, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(saveLbl, theme::TEXT, 0);
     lv_obj_center(saveLbl);
@@ -2183,7 +2185,7 @@ void ScreenHome::_openAddChannelDialog()
     lv_group_remove_obj(cancelBtn);
     lv_obj_add_event_cb(cancelBtn, _onAddCancel, LV_EVENT_CLICKED, nullptr);
     lv_obj_t* cancelLbl = lv_label_create(cancelBtn);
-    lv_label_set_text(cancelLbl, "Cancel");
+    lv_label_set_text(cancelLbl, lang::tx("Cancel"));
     lv_obj_set_style_text_font(cancelLbl, &lv_font_montserrat_12, 0);
     lv_obj_set_style_text_color(cancelLbl, theme::TEXT, 0);
     lv_obj_center(cancelLbl);
@@ -2256,7 +2258,7 @@ void ScreenHome::_openDMPicker()
     lv_obj_set_flex_align(bar, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
     lv_obj_t* hdr = lv_label_create(bar);
-    lv_label_set_text(hdr, "DM recipient");
+    lv_label_set_text(hdr, lang::tx("DM recipient"));
     lv_obj_set_style_text_font(hdr, &lv_font_montserrat_10, 0);
     lv_obj_set_style_text_color(hdr, theme::ACCENT, 0);
 
@@ -2335,8 +2337,7 @@ void ScreenHome::_openDMPicker()
     if (rowIdx == 0) {
         lv_obj_t* empty = lv_label_create(list);
         lv_label_set_text(empty,
-            "No contacts or heard peers.\n"
-            "Go to Heard to discover nodes.");
+            lang::tx("No contacts or heard peers.\nGo to Heard to discover nodes."));
         lv_obj_set_style_text_color(empty, theme::TEXT_MUTED, 0);
         lv_obj_set_style_text_font(empty, &lv_font_montserrat_10, 0);
         lv_obj_set_style_pad_all(empty, 8, 0);
@@ -2378,7 +2379,7 @@ void ScreenHome::_onSend(lv_event_t* /*e*/)
         lv_obj_set_style_pad_all(row, 2, 0);
         lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_t* lbl = lv_label_create(row);
-        lv_label_set_text(lbl, "Radio not ready - not sent");
+        lv_label_set_text(lbl, lang::tx("Radio not ready - not sent"));
         lv_obj_set_style_text_color(lbl, theme::RED, 0);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
         lv_obj_set_width(lbl, LV_PCT(100));
@@ -2414,8 +2415,8 @@ void ScreenHome::_onSend(lv_event_t* /*e*/)
         lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_t* lbl = lv_label_create(row);
         const char* errMsg = (s_sendMode == 10)
-            ? "Contact not reachable - not sent"
-            : "Send failed - not sent";
+            ? lang::tx("Contact not reachable - not sent")
+            : lang::tx("Send failed - not sent");
         lv_label_set_text(lbl, errMsg);
         lv_obj_set_style_text_color(lbl, theme::RED, 0);
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_10, 0);
@@ -2558,7 +2559,8 @@ void ScreenHome::_onActionNotify(lv_event_t* e)
     // Update the button label and colour in-place
     lv_obj_t* btn = lv_event_get_target(e);
     lv_obj_t* lbl = lv_obj_get_child(btn, 0);
-    if (lbl) lv_label_set_text(lbl, newState ? "Notify: On" : "Notify: Off");
+    if (lbl) lv_label_set_text_fmt(lbl, "%s: %s", lang::tx("Notify"),
+                                   newState ? lang::tx("On") : lang::tx("Off"));
     lv_obj_set_style_bg_color(btn, newState ? theme::GREEN : theme::BG, 0);
 }
 
@@ -2609,7 +2611,7 @@ void ScreenHome::_openChannelScopeDialog(int chIdx)
 
     char titleBuf[40];
     _fitShortBox(box);
-    snprintf(titleBuf, sizeof(titleBuf), "Scope: %.24s", chName);
+    snprintf(titleBuf, sizeof(titleBuf), "%s %.24s", lang::tx("Scope:"), chName);
     lv_obj_t* tLbl = lv_label_create(box);
     lv_label_set_text(tLbl, titleBuf);
     lv_obj_set_style_text_color(tLbl, theme::ACCENT, 0);
@@ -2621,7 +2623,7 @@ void ScreenHome::_openChannelScopeDialog(int chIdx)
     lv_obj_set_width(lv_obj_get_parent(s_scopeDd), 220);
 
     lv_obj_t* note = lv_label_create(box);
-    lv_label_set_text(note, "Default follows Settings > Region Scope 1.");
+    lv_label_set_text(note, lang::tx("Default follows Settings > Region Scope 1."));
     lv_obj_set_width(note, 220);
     lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_color(note, theme::TEXT_MUTED, 0);
@@ -2648,7 +2650,7 @@ void ScreenHome::_openChannelScopeDialog(int chIdx)
         lv_group_remove_obj(btn);
         lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, nullptr);
         lv_obj_t* lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, label);
+        lv_label_set_text(lbl, lang::tx(label));
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
         lv_obj_set_style_text_color(lbl, fg, 0);
         lv_obj_center(lbl);
@@ -2916,7 +2918,7 @@ void ScreenHome::_openBubbleActionMenu()
         else
             lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);  // keep clickable but no cb
         lv_obj_t* lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, label);
+        lv_label_set_text(lbl, lang::tx(label));
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
         lv_obj_set_style_text_color(lbl, disabled ? theme::TEXT_MUTED : theme::TEXT, 0);
         lv_obj_center(lbl);
@@ -3027,7 +3029,7 @@ void ScreenHome::_openAddContactPopup()
         lv_obj_set_style_shadow_width(btn, 0, 0);
         lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, nullptr);
         lv_obj_t* lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, label);
+        lv_label_set_text(lbl, lang::tx(label));
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
         lv_obj_set_style_text_color(lbl, theme::TEXT, 0);
         lv_obj_center(lbl);
@@ -3128,9 +3130,9 @@ void ScreenHome::_openPathView()
     int nReps = s_pendingFloodId
         ? ops::MeshService::instance().floodRepeats(s_pendingFloodId, reps, 8) : 0;
 
-    char title[24];
+    char title[32];
     if (s_pendingFloodId)
-        snprintf(title, sizeof(title), "Repeated by %d", nReps > 0 ? nReps : 0);
+        snprintf(title, sizeof(title), "%s %d", lang::tx("Repeated by"), nReps > 0 ? nReps : 0);
     else
         snprintf(title, sizeof(title), "%u hop%s",
                  (unsigned)s_pendingHops, s_pendingHops == 1 ? "" : "s");
@@ -3227,9 +3229,9 @@ void ScreenHome::_openPathView()
             }
         }
         if (nReps < 0)
-            addLine("", "No longer held (last 16 sends)", theme::TEXT_MUTED, 0.0f);
+            addLine("", lang::tx("No longer held (last 16 sends)"), theme::TEXT_MUTED, 0.0f);
         else if (nReps == 0)
-            addLine("", "No repeater heard yet", theme::TEXT_MUTED, 0.0f);
+            addLine("", lang::tx("No repeater heard yet"), theme::TEXT_MUTED, 0.0f);
     }
 
     // Parse "AA>B1>3F" (or 2-byte "AABB>..."); stored path may be truncated
@@ -3269,9 +3271,9 @@ void ScreenHome::_openPathView()
     if (s_pendingFloodId) {
         // rows added above
     } else if (s_pendingHops == 0 && shown == 0) {
-        addLine("", "Direct - no repeaters", theme::TEXT_MUTED, 0.0f);
+        addLine("", lang::tx("Direct - no repeaters"), theme::TEXT_MUTED, 0.0f);
     } else if (shown == 0) {
-        addLine("", "Path not recorded", theme::TEXT_MUTED, 0.0f);
+        addLine("", lang::tx("Path not recorded"), theme::TEXT_MUTED, 0.0f);
     } else if (shown < s_pendingHops) {
         char more[32];
         snprintf(more, sizeof(more), "+%d more (not stored)", s_pendingHops - shown);
@@ -3559,7 +3561,7 @@ void ScreenHome::_openIconPicker(int chIdx)
 
     char titleBuf[36];
     _fitShortBox(box);
-    snprintf(titleBuf, sizeof(titleBuf), "Icon: %.24s", chName);
+    snprintf(titleBuf, sizeof(titleBuf), "%s: %.24s", lang::tx("Icon"), chName);
     lv_obj_t* tLbl = lv_label_create(box);
     lv_label_set_text(tLbl, titleBuf);
     lv_obj_set_style_text_color(tLbl, theme::ACCENT, 0);
@@ -3567,7 +3569,7 @@ void ScreenHome::_openIconPicker(int chIdx)
     lv_obj_set_width(tLbl, LV_PCT(100));
 
     lv_obj_t* hint = lv_label_create(box);
-    lv_label_set_text(hint, "Up to 2 letters, or pick an emoji");
+    lv_label_set_text(hint, lang::tx("Up to 2 letters, or pick an emoji"));
     lv_obj_set_style_text_color(hint, theme::TEXT_MUTED, 0);
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_10, 0);
     lv_obj_set_width(hint, LV_PCT(100));
@@ -3600,7 +3602,7 @@ void ScreenHome::_openIconPicker(int chIdx)
         lv_group_remove_obj(btn);
         lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, nullptr);
         lv_obj_t* lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, label);
+        lv_label_set_text(lbl, lang::tx(label));
         lv_obj_set_style_text_font(lbl, &lv_font_montserrat_12, 0);
         lv_obj_set_style_text_color(lbl, theme::TEXT, 0);
         lv_obj_center(lbl);
@@ -3715,7 +3717,7 @@ void ScreenHome::_onIconEmojiOpen(lv_event_t* /*e*/)
     lv_obj_set_style_shadow_width(closeBtn, 0, 0);
     lv_obj_add_event_cb(closeBtn, _onIconPickerClose, LV_EVENT_CLICKED, nullptr);
     lv_obj_t* closeLbl = lv_label_create(closeBtn);
-    lv_label_set_text(closeLbl, LV_SYMBOL_CLOSE " Close");
+    lv_label_set_text(closeLbl, lang::tx(LV_SYMBOL_CLOSE " Close"));
     lv_obj_set_style_text_color(closeLbl, theme::TEXT, 0);
     lv_obj_set_style_text_font(closeLbl, &lv_font_montserrat_10, 0);
     lv_obj_center(closeLbl);
