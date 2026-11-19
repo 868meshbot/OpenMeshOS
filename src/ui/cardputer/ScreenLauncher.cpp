@@ -43,6 +43,7 @@
 #include "ScreenGpsText.h"
 #include "../ScreenMap.h"
 #include "MeshRain.h"
+#include "AdvertWindow.h"
 #include "../../hardware/Board.h"
 #include "../../utils/Config.h"
 #include "../../utils/Contacts.h"
@@ -75,6 +76,7 @@ static const App kApps[] = {
     { LV_SYMBOL_WIFI,      "Repeaters", [] { ScreenRepeaters::show(); } },
     { LV_SYMBOL_EYE_OPEN,  "Heard",     [] { ScreenHeard::show(); } },
     { LV_SYMBOL_SHUFFLE,   "Finder",    [] { ScreenFinder::show(); } },
+    { LV_SYMBOL_UPLOAD,    "Advert",    [] { openAdvertApp(); } },
     { LV_SYMBOL_DIRECTORY, "Regions",   [] { ScreenRegions::show(); } },
     { LV_SYMBOL_CHARGE,    "Signal",    [] { ScreenSignal::show(); } },
     { LV_SYMBOL_GPS,       "GPS",       [] { ScreenGpsText::show(); } },
@@ -158,6 +160,8 @@ static void _subtitle(int i, char* buf, size_t n)
         snprintf(buf, n, "%d heard this session", MeshService::instance().peerCount());
     } else if (!strcmp(name, "Finder")) {
         snprintf(buf, n, "Find a node");
+    } else if (!strcmp(name, "Advert")) {
+        snprintf(buf, n, "Announce this node");
     } else if (!strcmp(name, "Regions")) {
         const char* sc = config::get().scopeTag;
         if (sc[0]) snprintf(buf, n, "Scope: %s", sc);
