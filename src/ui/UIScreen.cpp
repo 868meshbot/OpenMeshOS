@@ -617,7 +617,9 @@ static void _showNotifyPopup(const ops::RxMessage& msg)
 
     lv_obj_t* parent = lv_scr_act();
     s_notifyPopup = lv_obj_create(parent);
-    lv_obj_set_size(s_notifyPopup, OPS_SCREEN_W < 280 ? OPS_SCREEN_W - 8 : 260, 100);
+    // Room for 3 wrapped lines on the Cardputer, 4 on the T-Deck.
+    const lv_coord_t popH = OPS_SCREEN_H < 200 ? 100 : 118;
+    lv_obj_set_size(s_notifyPopup, OPS_SCREEN_W < 280 ? OPS_SCREEN_W - 8 : 260, popH);
     lv_obj_align(s_notifyPopup, LV_ALIGN_TOP_MID, 0, 8);
     lv_obj_set_style_bg_color(s_notifyPopup, lv_color_hex(0x222222), LV_PART_MAIN);
     lv_obj_set_style_border_color(s_notifyPopup, lv_color_hex(0x555555), LV_PART_MAIN);
@@ -659,8 +661,10 @@ static void _showNotifyPopup(const ops::RxMessage& msg)
     lv_obj_set_style_text_font(txtLbl, theme::bodyFont12(), LV_PART_MAIN);
     lv_obj_set_style_text_color(txtLbl, lv_color_white(), LV_PART_MAIN);
     lv_label_set_text(txtLbl, textBuf);
-    lv_obj_set_width(txtLbl, LV_PCT(100));
-    lv_label_set_long_mode(txtLbl, LV_LABEL_LONG_CLIP);
+    // Wrap, and end a message too long for the box with "..." above the hint
+    // (popup padding 8+8, header 20, hint 12).
+    lv_obj_set_size(txtLbl, LV_PCT(100), popH - 16 - 20 - 12);
+    lv_label_set_long_mode(txtLbl, LV_LABEL_LONG_DOT);
     lv_obj_align(txtLbl, LV_ALIGN_TOP_LEFT, 0, 20);
 
     lv_obj_t* hint = lv_label_create(s_notifyPopup);
