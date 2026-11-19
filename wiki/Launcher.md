@@ -26,7 +26,7 @@ BT Foxhunt, Pic Viewer, Regions.
 The Cardputer has fewer apps (it has no PSRAM, so the radio tools, games and media
 apps are left out, and the map is a lighter version):
 
-**Chat, Contacts, Repeaters, Heard, Finder, Regions, Signal, GPS, Map, Terminal, Settings.**
+**Chat, Contacts, Repeaters, Heard, Finder, Advert, Regions, Signal, GPS, Map, Terminal, Settings.**
 
 **Carousel** (the default): one big icon at a time, with its neighbours at the
 sides. Left and Right move round it, Enter opens the app. The line under the icon
@@ -38,8 +38,9 @@ repeaters, the GPS fix, and so on.
 **Menu:** **Settings > Launcher** switches between Carousel and Menu, a plain list
 of the apps.
 
-The Cardputer has no Advertise app: adverts are in **Settings > Advert**, and the
-Terminal `advert` command sends one straight away.
+The Cardputer's **Advert** app is a smaller version of the T-Deck's Advertise app:
+send an advert now (zero hop or flood) and set the automatic interval. See
+[Network tools](Network-Tools).
 
 ## Screensaver
 

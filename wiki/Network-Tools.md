@@ -12,8 +12,14 @@ received (flood and direct), errors, and airtime used for sending and receiving.
 **Advert.** Tells nearby nodes you exist (see [First setup](First-Setup)).
 
 - T-Deck: the **Advertise** app.
-- Cardputer: **Settings > Advert** for the automatic interval (Off, 3, 6, 12 or 24
-  hours), or `advert` in the Terminal to send one now.
+- Cardputer: the **Advert** app on the carousel:
+  - **Send advert (zero hop)**: only nodes in direct range hear it.
+  - **Send advert (flood)**: repeaters pass it on across the mesh.
+  - **Auto**: Enter steps through Off, 3, 6, 12 and 24 hours. The same setting is
+    also in **Settings > Advert**.
+
+  Esc or Backspace goes back to the carousel. The `advert` Terminal command also
+  sends one.
 
 Sending any advert, by hand or automatically, restarts the countdown to the next
 automatic one.

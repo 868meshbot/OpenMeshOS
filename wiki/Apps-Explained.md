@@ -68,7 +68,7 @@ how noisy the airwaves are, and how many messages have gone in and out.
 up, you're not hearing anything. If the noise is high, something nearby is
 interfering.
 
-### Advertise (T-Deck) / Settings > Advert (Cardputer)
+### Advertise (T-Deck) / Advert (Cardputer)
 **What it is:** sends out a short "Hello, I'm here" announcement, called an
 **advert**.
 

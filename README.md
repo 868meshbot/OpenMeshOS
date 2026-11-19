@@ -83,8 +83,8 @@ settings and `/ops/` SD backup as the T-Deck.
 | ![Cardputer carousel launcher](screenshots/cardputer-carousel.png) | ![Cardputer channel list](screenshots/cardputer-channels.png) | ![Cardputer Mesh rain screensaver](screenshots/cardputer-rain.png) |
 
 - **Included:** Chat, Contacts, Repeaters (with admin tools), Heard, Finder,
-  Regions, Signal, GPS status (text), Map (JPEG tiles, see below), Terminal, Settings. Adverts are in
-  Settings > Advert. Notification sounds play through the built-in speaker.
+  Advert (send now, zero hop or flood, and the auto interval), Regions, Signal,
+  GPS status (text), Map (JPEG tiles, see below), Terminal, Settings. Notification sounds play through the built-in speaker.
 - **Launcher:** a carousel, one big icon at a time with its neighbours and a
   live line under it (unread messages, contact and repeater counts, GPS
   fix...). Left/Right move round it. Settings > Launcher switches to a plain

@@ -16,7 +16,7 @@
 ## I can't send someone a DM
 
 You need their advert first, and they need yours. Send an advert (T-Deck:
-**Advertise** app; Cardputer: `advert` in the Terminal), ask them to do the same, and
+**Advertise** app; Cardputer: **Advert** app), ask them to do the same, and
 check they appear in **Heard**. Then save them as a contact.
 
 If DMs to a known contact keep failing, the saved route may be out of date: in

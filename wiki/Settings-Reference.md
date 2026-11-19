@@ -41,7 +41,7 @@ Cardputer only appear on that device.
 |---|---|
 | **Bluetooth** | Turns the Bluetooth link for the MeshCore phone app on or off. |
 | **Bluetooth PIN** | The pairing PIN, random for each device. Changing it unpairs every phone. |
-| **Advert** (Cardputer) | How often an advert is sent automatically: Off, 3, 6, 12 (default) or 24 hours. On the T-Deck this is in the Advertise app. |
+| **Advert** (Cardputer) | How often an advert is sent automatically: Off, 3, 6, 12 (default) or 24 hours. Also in the Advert app; on the T-Deck it's in the Advertise app. |
 | **Telemetry** | Whether others may ask for your battery, temperature and (optionally) position. |
 | **GPS** | Off, Intermittent or On. |
 | **Auto Add Contacts** | Save nodes to Contacts / Repeaters automatically as their adverts arrive. |

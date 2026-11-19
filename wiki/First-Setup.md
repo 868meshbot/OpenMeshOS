@@ -60,8 +60,9 @@ Other nodes learn about you from your **advert**. Until they've heard one, they
 can't send you a direct message.
 
 - **T-Deck:** open the **Advertise** app and send one.
-- **Cardputer:** **Settings > Advert** sets how often an advert goes out on its own
-  (every 12 hours by default). To send one now, type `advert` in the Terminal.
+- **Cardputer:** open the **Advert** app on the carousel and choose **Send advert
+  (flood)**. The same app sets how often an advert goes out on its own (every 12
+  hours by default).
 
 ## Optional
 
