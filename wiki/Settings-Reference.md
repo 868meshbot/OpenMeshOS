@@ -33,7 +33,7 @@ Cardputer only appear on that device.
 | **Screensaver** | T-Deck: Clock or Saitama. Cardputer: Clock or Mesh rain. |
 | **Notifications** | New-message popup on or off. |
 | **Notification Sound** | Default, Pluck, Clear or Whoosh. |
-| **Language** | English, Italiano, Français, Deutsch, Español. |
+| **Language** | English, Italiano, Français, Deutsch, Español. Translates the launcher, Chat, Contacts, message popups and Settings; the radio tools and games stay in English for now. |
 
 ## Mesh behaviour
 
@@ -61,6 +61,6 @@ Cardputer only appear on that device.
 | **Firmware Update** | Shows the installed version. Updates are flashed over USB (see [Installing Saitama](Installing-Saitama)). |
 | **Save Messages** | Save conversations to the SD card (default on). |
 | **Show Hops** / **Show RSSI** | Show hop count and signal strength on received messages. |
-| **Backup & Restore** | Write contacts, repeaters and settings to the SD card, or read them back. |
+| **Backup & Restore** | Write contacts, repeaters and settings to the SD card, or read them back. **Import** and **Export** move your identity, contacts and channels to and from other devices: see [Moving to Saitama](Moving-to-Saitama). |
 | **Storage Password** | The password that encrypts secrets on the SD card. Shows **Default** in red until changed. See [Backup and security](Backup-and-Security). |
 | **Return to Launcher** | Restarts into the [Launcher](Installing-Saitama#installing-with-the-launcher) boot menu, if it's installed. |

@@ -44,6 +44,7 @@ PAGES = [
     "Settings-Reference",
     "Terminal-Commands",
     "Backup-and-Security",
+    "Moving-to-Saitama",
     "Troubleshooting",
     "Glossary",
 ]

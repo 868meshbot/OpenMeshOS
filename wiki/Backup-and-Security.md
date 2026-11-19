@@ -16,6 +16,8 @@ so a reflash or a new device picks up where you left off:
 
 These are written automatically as things change. **Settings > Backup & Restore**
 writes or reads contacts, repeaters and settings on demand.
+Its **Import** and **Export** buttons move your identity, contacts and channels to
+and from other MeshCore devices: see [Moving to Saitama](Moving-to-Saitama).
 
 The files are the same on the T-Deck and the Cardputer, so you can move a card
 between them. The Cardputer holds fewer contacts (100) and repeaters (60) than the

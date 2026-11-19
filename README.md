@@ -1,76 +1,183 @@
 # Saitama
 
-[![License: GPL v3+](https://img.shields.io/badge/License-GPL%20v3%2B-blue.svg)](LICENSE)
+**Standalone MeshCore for the T-Deck: messages that get through, and the tools to see why when they don't. No phone needed.**
+
 [![Latest Release](https://img.shields.io/github/v/release/868meshbot/Saitama)](https://github.com/868meshbot/Saitama/releases/latest)
-[![Release Date](https://img.shields.io/github/release-date/868meshbot/Saitama)](https://github.com/868meshbot/Saitama/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/868meshbot/Saitama/platformio.yaml?branch=main)](https://github.com/868meshbot/Saitama/actions)
-[![Platform](https://img.shields.io/badge/platform-T--Deck%20Plus-orange)](https://www.lilygo.cc/products/t-deck)
-[![Platform](https://img.shields.io/badge/platform-Cardputer%20ADV%20(beta)-orange)](https://docs.m5stack.com/en/core/Cardputer-Adv)
+[![License: GPL v3+](https://img.shields.io/badge/License-GPL%20v3%2B-blue.svg)](LICENSE)
+[![T-Deck Plus](https://img.shields.io/badge/T--Deck%20Plus-stable-brightgreen)](https://www.lilygo.cc/products/t-deck)
+[![Cardputer ADV](https://img.shields.io/badge/Cardputer%20ADV-beta-orange)](https://docs.m5stack.com/en/core/Cardputer-Adv)
 [![MeshCore](https://img.shields.io/badge/mesh-MeshCore-green)](https://github.com/meshcore-dev/MeshCore)
+[![Build](https://img.shields.io/github/actions/workflow/status/868meshbot/Saitama/platformio.yaml?branch=main)](https://github.com/868meshbot/Saitama/actions)
 
-Your T-Deck, fully off-grid. Saitama is a standalone [MeshCore](https://github.com/meshcore-dev/MeshCore) messenger for the LilyGo T-Deck and T-Deck Plus (and, in beta, the M5Stack Cardputer ADV): encrypted channels and DMs, a live view of every station around you, offline maps, and repeater and region tools, all on the device, with **full touchscreen support** alongside the keyboard and trackball. No phone, no internet, no subscription. Free and open source.
+Saitama turns a LilyGo T-Deck into a complete [MeshCore](https://github.com/meshcore-dev/MeshCore) node you use on its own: encrypted chat with delivery ticks, offline maps, and the diagnostics you need when a message doesn't arrive (route trace, neighbour scan, live signal figures, packet capture). Your identity and contacts are backed up to the SD card, so a reflash costs you nothing. Free and open source.
 
-**A phone in your pocket, without the phone, and without the paywall.**
+<!-- GIF: route trace running on a T-Deck, no phone -->
 
-- **Fully off-grid**: no phone, no internet, no subscription. Everything runs on the device.
-- **A real touchscreen UI** (T-Deck): tap, swipe and scroll like a phone, with the keyboard and trackball still there when you want them.
-- **Works with all the official MeshCore apps**: pair a phone over Bluetooth when you want to, and use it alongside the device.
-- **Flashable via [Pirata Launcher](https://bmorcelli.github.io/Launcher/catalog.html)**: install it straight from the Launcher catalog.
-- **Committed to low power**: built to stretch your battery life, with CPU scaling, screen-off with radio light sleep, and battery history with runtime estimates.
-- **Fully open source**: GPL-3.0, every line on GitHub. Tweak it, build it, make it yours.
+| Chat with delivery ticks | Offline map | Trace / PCAP | Home: stations heard |
+|:---:|:---:|:---:|:---:|
+| ![Chat](screenshots/chat.png) | ![Map](screenshots/maps.png) | <!-- screenshot: Trace or PCAP --> | ![Home screen with heard-station rain](screenshots/home.png) |
 
 ---
 
-| Home | Apps | Chat | Channels |
-|:----:|:----:|:----:|:--------:|
-| ![Home screen — callsign and channel waterfall](screenshots/home.png) | ![2nd screen app launcher](screenshots/home1.png) |![Chat — public channel messages](screenshots/chat.png) | ![Channels — channel and DM list](screenshots/channels.png) | 
+## Install in 2 minutes
 
-| Contacts | Map | MP3 Player |
-|:---:|:----:|:----------:|
-| ![Contacts — contact list](screenshots/contacts.png)| ![Map — offline tile map with mesh nodes](screenshots/maps.png) | ![MP3 Player — audio playback from SD](screenshots/mp3player.png) |
+### With Launcher (recommended)
+
+[Launcher](https://github.com/bmorcelli/Launcher) (also known as M5Launcher or Pirata Launcher) is a boot menu that installs firmware on the device itself and lets you keep other firmware alongside Saitama.
+
+1. Flash Launcher once from the [Launcher web flasher](https://bmorcelli.github.io/Launcher/) (Chrome or Edge, USB).
+2. On the device, open Launcher's menu (press Sel/Enter on its start screen).
+3. **T-Deck:** choose **OTA**, connect to Wi-Fi and pick **Saitama** from the [catalog](https://bmorcelli.github.io/Launcher/catalog.html).
+   **Cardputer ADV:** copy `saitama-cardputer-adv-X.Y.Z.bin` from [Releases](https://github.com/868meshbot/Saitama/releases/latest) to the SD card and install it from Launcher's **SD** menu (it isn't in the catalog yet).
+4. To go back to Launcher later: **Settings > Return to Launcher**.
+
+New to Launcher? Start here: [Installing with the Launcher](https://github.com/868meshbot/Saitama/wiki/Installing-Saitama#installing-with-the-launcher).
+
+### Prebuilt binaries
+
+Download from [Releases](https://github.com/868meshbot/Saitama/releases/latest) and flash with the [ESP web tool](https://espressif.github.io/esptool-js/) or esptool:
+
+| File | Flash at | Use it for |
+|---|---|---|
+| `saitama-<device>-X.Y.Z-merged.bin` | `0x0` | First install or recovery (replaces Launcher if you have it) |
+| `saitama-<device>-X.Y.Z.bin` | `0x10000` | Updating a device that already runs Saitama, or installing through Launcher |
+
+`<device>` is `t-deck-plus` or `cardputer-adv`. T-Deck download mode: hold the trackball, press reset, release both. Cardputer: hold G0 while plugging in USB. Step-by-step: [Installing Saitama](https://github.com/868meshbot/Saitama/wiki/Installing-Saitama).
+
+### Build it yourself
+
+See [Building from source](#building-from-source).
+
+Then read the **[user guide](https://github.com/868meshbot/Saitama/wiki)** ([PDF](docs/Saitama-User-Guide.pdf)): first setup, every app, and troubleshooting.
 
 ---
 
-## What Is This?
+## Why Saitama
 
-Saitama is a free, open-source firmware that turns affordable LoRa devices into powerful standalone mesh communicators. It provides smartphone-grade messaging, GPS maps, encrypted comms, and more, all running directly on the device with no phone, no internet, and no license fees required.
+**Messages that arrive, and you know they did.**
+DMs show delivered / not-delivered ticks and retry automatically, falling back to a flood when a saved route breaks. Routes are remembered across restarts. Sent channel messages show how many times repeaters passed them on. DMs from a saved contact are cryptographically checked and get a green padlock; channel messages can't be verified (anyone with the channel key can post under any name), and Saitama doesn't pretend otherwise.
 
-Saitama is a community project. Development tooling includes AI coding assistants — contributions are reviewed and tested by humans on real hardware.
+**See your mesh, not just your messages.**
+Trace a route hop by hop with the signal at each repeater. Finder lists every node in direct range. Signal shows RSSI, SNR, noise floor and airtime live. When you need to dig deeper: PCAP capture to the SD card, spectrum and channel scan, a signal generator for antenna tests, and a Bluetooth fox hunt. The home screen shows every station heard this session falling like rain behind your apps.
 
-## User Guide
+**Reflash without losing who you are.**
+Your node identity, contacts, repeaters, channels and settings are mirrored to the SD card and restored automatically after a reflash or a full erase. Same keys, same contacts, no re-adding everyone.
 
-New to Saitama or to mesh radio? The **[user guide](https://github.com/868meshbot/Saitama/wiki)** covers both devices, from why a mesh is useful to installing, setting up and using every app. It's also available as a **[PDF](docs/Saitama-User-Guide.pdf)**.
+**Secrets stay sealed.**
+Everything secret written to the SD card (channel keys, the identity backup, remembered repeater passwords) is encrypted with AES-256-GCM behind a storage password. Lose the card and the secrets stay locked.
 
-## Features
+**Fully off-grid.**
+No phone, no internet, no account. Offline maps from the SD card with day, night and automatic styles; message history saved to the card; a full keyboard, trackball and touchscreen. When you do want a phone, pair it over Bluetooth and use the official MeshCore apps.
 
-- **Full touchscreen support**: every screen works by touch as well as by keyboard and trackball. Tap tiles, buttons and list rows, swipe between launcher pages, scroll lists and chats, and use dropdowns and sliders by finger. Popups use large two-column buttons sized for fingers. GT911 capacitive touch, with the controller address detected automatically at boot and a calibration routine (`touch-cali` in the Terminal).
-- **Home screen**: the stations heard this session fall like rain behind Chat / Contacts / Map / Settings — coloured by signal strength, channels in blue, with lines linking each new message to its channel, reply target or DM recipient. Swipe (or trackball past the edge) for the full app grids.
-- **Chat**: Public plus up to 9 private channels, and direct messages, in a speech-bubble UI; unread counts and last-message previews; replies (`@[Name]`); DM auto-retries with delivery ticks; history saved to SD.
-- **Region scopes**: a default flood scope plus up to 9 saved regions (Settings > Region Scope), a per-channel scope, and a **Regions** app that asks nearby repeaters which regions they serve — for meshes whose repeaters only forward scoped traffic.
-- **Contacts, Repeaters & Heard**: contact and repeater directories with saved routes, repeater admin login (optional remembered password), path set/reset, and a live list of every station heard.
-- **Network tools**: Finder (zero-hop neighbour scan), hop-by-hop Trace, Signal (RSSI/SNR/noise, airtime), channel scan, spectrum, PCAP capture, signal generator, BT foxhunt.
-- **GPS Map**: offline tile map from the SD card with node positions.
-- **Media & extras**: MP3 player, picture viewer, file manager, terminal, 2048, Snake.
-- **Power**: CPU governor, screensaver and screen-off with radio light sleep, LoRa duty cycle or FHSS, RX boost, power estimates.
-- **BLE Companion**: works with the MeshCore mobile apps over Bluetooth, paired with a per-device PIN.
-- **Backup**: settings, contacts, repeaters and the node identity are mirrored to `/ops/` on the SD card and restored after a reflash.
+**Built to last the day.**
+A CPU governor, radio light sleep with the screen off, LoRa duty cycle or frequency hopping, and a battery history chart with runtime estimates on the Power screen.
 
-## Security
+---
 
-- Mesh traffic is end-to-end encrypted by MeshCore.
-- **Direct messages are authenticated.** Each DM is encrypted and MAC'd with a key only the sender and recipient can derive (from one side's private key and the other's public key), so a DM can't be forged in a contact's name without their private key. Verified DMs show a green padlock beside the sender. The contact's key is trusted from the first advert you save, and the MAC is MeshCore's 2-byte one. Channel messages are not authenticated: anyone with the channel key can post under any name.
-- Secrets written to the SD card — channel keys, remembered repeater passwords and the node identity backup — are sealed with AES-256-GCM using a **storage password** (Settings > Storage Password). It starts as `changeme1`; **change it**, or a lifted SD card is as readable as that published default. See [docs/STORED_SECRETS.md](docs/STORED_SECRETS.md).
-- The Bluetooth pairing PIN is random per device (Settings > Bluetooth PIN). Changing it unpairs all phones.
-- Report vulnerabilities privately — see [docs/SECURITY.md](docs/SECURITY.md).
+## Full feature list
 
-## Supported Hardware
+<details open>
+<summary><b>Messaging</b></summary>
+
+- Public channel plus up to 9 private channels, and direct messages, in a speech-bubble chat
+- Delivery ticks and automatic DM retries; routes saved across restarts
+- Green padlock on verified DMs; block contacts (DMs and channel posts)
+- Replies (`@[Name]`), emoji, unread counts and last-message previews
+- "Repeated ×N" on your sent channel messages
+- New-message popup with Quick Reply
+- Message history per channel and DM on the SD card
+- Region scopes: a default flood scope, per-channel scopes and up to 9 saved regions, with a Regions app that asks nearby repeaters which regions they serve
+- Adverts by hand (zero hop or flood) or automatically every 3–24 hours
+- Share and add contacts by QR code
+</details>
+
+<details>
+<summary><b>Diagnostics and radio tools</b></summary>
+
+- **Trace**: hop-by-hop route trace with per-hop signal
+- **Finder**: zero-hop neighbour scan
+- **Heard**: every station heard this session with signal, hops and last seen
+- **Signal**: live RSSI, SNR, noise floor, packet counts, airtime
+- **PCAP**: capture mesh packets to the SD card
+- **Spectrum** and **channel scan**
+- **Signal generator** for antenna and range tests
+- **BT fox hunt**: find a Bluetooth device by signal, with a proximity beeper
+- **Repeater admin**: log in (optionally remembered), status, neighbours, sensor telemetry, change password, access control, regions, set/reset routes
+- **Terminal** with serial echo and admin commands
+</details>
+
+<details>
+<summary><b>Maps and GPS</b></summary>
+
+- Offline OpenStreetMap tiles from the SD card with node positions
+- Day, night and auto (follows Night Mode) styles; without night tiles the day tiles are inverted
+- GPS skyplot, GPS power modes (off / intermittent / on), or a manual position
+- Optional position sharing in adverts and telemetry
+</details>
+
+<details>
+<summary><b>Security and backup</b></summary>
+
+- MeshCore end-to-end encryption; DMs authenticated (green padlock)
+- SD secrets sealed with AES-256-GCM behind a storage password
+- Node identity, contacts, repeaters, channels and settings restored from SD after a reflash
+- Import your identity, contacts and channels from another MeshCore device, or export them ([Moving to Saitama](https://github.com/868meshbot/Saitama/wiki/Moving-to-Saitama))
+- Per-device random Bluetooth pairing PIN
+- Telemetry answers only if you allow them (battery, temperature, optional position)
+</details>
+
+<details>
+<summary><b>Power</b></summary>
+
+- CPU governor; screensaver, then screen off with radio light sleep
+- LoRa duty cycle or FHSS; RX boost switch
+- Battery history chart and current / runtime estimates per subsystem
+- Night Mode: quiet hours with sounds muted
+</details>
+
+<details>
+<summary><b>Interface and extras</b></summary>
+
+- Full touchscreen (T-Deck), keyboard and trackball on every screen
+- Home screen with heard-station rain, two app grids
+- English, Italiano, Français, Deutsch or Español for the launcher, Chat, Contacts, message popups and Settings (radio tools and games are English for now); QWERTY, AZERTY and QWERTZ keyboard layouts
+- Themes, fonts, brightness; Saitama mesh screensaver
+- BLE companion mode for the official MeshCore apps
+- MP3 player, picture viewer, file manager
+- Games: 2048, Snake, tic-tac-toe
+</details>
+
+---
+
+## Is Saitama right for you?
+
+There are several good MeshCore firmwares with an on-device UI. Here's how they compare, from each project's own README (checked November 2026; "not stated" means the README doesn't say, not that the feature is missing).
+
+| | Saitama | [wadamesh](https://github.com/ALLFATHER-BV/wadamesh) | [Cairn](https://github.com/cvhviz/CAIRN) |
+|---|---|---|---|
+| **Boards** | T-Deck / T-Deck Plus; Cardputer ADV (beta) | T-Deck, Heltec V4 touch (stable); ThinkNode M9, T-Lora Pager, RAK WisMesh Tap and more (beta) | T-Deck, T-Lora Pager, Wio Tracker L1/L2 Pro, Heltec V4 kits, ThinkNode M9 and many more, including nRF52 boards |
+| **Use without a phone** | Yes: full keyboard, trackball and touch UI | Yes: on-device touch UI | Yes: touch or keys on the T-Deck |
+| **Network diagnostics** | Trace, Finder, Heard, Signal, PCAP, spectrum, channel scan, signal generator, BT fox hunt | Not stated | Spectrum and band scan, Wi-Fi and Bluetooth scanners, repeater scan |
+| **Official MeshCore apps** | Yes, over Bluetooth | Not stated | Yes, over Bluetooth or USB |
+| **Wi-Fi** | No | Map tile transfer and online tile fallback | OTA updates, file transfer |
+| **App SDK** | No | Lua apps | Not stated |
+| **Identity backup to SD (encrypted)** | Yes | Not stated | Not stated |
+| **Install** | Launcher catalog, web flasher or esptool | PlatformIO build and flash | Web flasher, esptool, UF2, OTA |
+| **Licence** | GPL-3.0+ | GPL-3.0+ | MIT |
+
+**Pick Saitama** if you have a T-Deck and want to rely on it without a phone: messages you can see arrive, tools to find out why they didn't, and an identity that survives a reflash.
+
+**Pick something else** if you're on another board ([Cairn](https://github.com/cvhviz/CAIRN) and [wadamesh](https://github.com/ALLFATHER-BV/wadamesh) cover far more hardware), if you want to write your own on-device apps (wadamesh's Lua SDK), or if you want updates over Wi-Fi ([Cairn](https://github.com/cvhviz/CAIRN)).
+
+---
+
+## Supported hardware
 
 | Device | Status | Notes |
-|--------|--------|-------|
-| LilyGo T-Deck (ESP32-S3) | Untested | 320x240 IPS, keyboard, trackball, SX1262 LoRa |
-| LilyGo T-Deck Plus | **Working** | Primary target — compiled and hardware-tested |
-| M5Stack Cardputer ADV + Cap LoRa-1262 | **Beta** | Cut-down build (`cardputer-adv`), hardware-tested — see below |
-| Other ESP32-S3 devices | Future | PlatformIO abstraction allows porting |
+|---|---|---|
+| LilyGo T-Deck Plus | **Stable** | Primary target, hardware-tested every release |
+| LilyGo T-Deck (no Plus) | Untested | Same board without built-in GPS; should work |
+| M5Stack Cardputer ADV + Cap LoRa-1262 | **Beta** | Cut-down build, hardware-tested (see below) |
 
 ### Cardputer ADV build
 
@@ -100,59 +207,36 @@ settings and `/ops/` SD backup as the T-Deck.
 - Settings > Serial Output turns the USB serial log on or off.
 - Holds 100 contacts and 60 repeaters (250 each on the T-Deck).
 
-## Branches
+---
 
-| Branch | Purpose |
-|--------|----------|
-| `main` | Stable releases. Tagged with versions. Don't push directly. |
-| `dev` | Active development. PRs go here. CI must pass before merge. |
-| `lvgl9` | Experimental — LVGL 9.5.0 port. Not for production use. |
+## Roadmap
 
-Workflow: contribute to `dev` via PR. When stable, merge to `main` and tag a release.
+<!-- Confirm before publishing: -->
+- Wi-Fi
+- Wi-Fi OTA updates
+- More boards
 
-## Quick Start
+---
 
-### Prerequisites
+## Community and support
 
-- [PlatformIO](https://platformio.org/) installed (CLI or VS Code extension)
-- USB-C cable
-- A LilyGo T-Deck or T-Deck Plus, or an M5Stack Cardputer ADV with the Cap LoRa-1262
+- **Help and how-to:** the [user guide](https://github.com/868meshbot/Saitama/wiki), including [Troubleshooting](https://github.com/868meshbot/Saitama/wiki/Troubleshooting)
+- **Bugs and requests:** [GitHub issues](https://github.com/868meshbot/Saitama/issues)
+- **Security issues:** report privately, see [docs/SECURITY.md](docs/SECURITY.md)
+- **Contributing:** pull requests go to the `dev` branch; CI must pass before merge. Contributors are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-### Build
+---
 
-```bash
-git clone --recurse-submodules https://github.com/868meshbot/Saitama.git
-cd Saitama
-pio run -e t-deck          # T-Deck / T-Deck Plus
-pio run -e cardputer-adv   # Cardputer ADV
-```
+## Security details
 
-### Flash
+- Mesh traffic is end-to-end encrypted by MeshCore.
+- **Direct messages are authenticated.** Each DM is encrypted and MAC'd with a key only the sender and recipient can derive (from one side's private key and the other's public key), so a DM can't be forged in a contact's name without their private key. Verified DMs show a green padlock beside the sender. The contact's key is trusted from the first advert you save, and the MAC is MeshCore's 2-byte one. Channel messages are not authenticated: anyone with the channel key can post under any name.
+- Secrets written to the SD card — channel keys, remembered repeater passwords and the node identity backup — are sealed with AES-256-GCM using a **storage password** (Settings > Storage Password). It starts as `changeme1`; **change it**, or a lifted SD card is as readable as that published default. See [docs/STORED_SECRETS.md](docs/STORED_SECRETS.md).
+- The Bluetooth pairing PIN is random per device (Settings > Bluetooth PIN). Changing it unpairs all phones.
 
-Hold the trackball center button, press the reset button on the side, then release both. The T-Deck is now in DFU mode.
+---
 
-**First time / recovery (merged binary):**
-```bash
-pio run -e t-deck -t upload
-# Or manually with the merged binary:
-esptool.py --chip esp32s3 --port /dev/ttyUSB0 write_flash 0x0 saitama-merged.bin
-```
-
-**Cardputer ADV:** hold G0 while plugging in USB for download mode, then
-`pio run -e cardputer-adv -t upload`, or flash
-`saitama-cardputer-adv-X.Y.Z-merged.bin` at `0x0` (8 MB flash). With
-M5Launcher on the card, install `saitama-cardputer-adv-X.Y.Z.bin` from it.
-
-**With the Launcher (no computer):** flash
-[Launcher](https://bmorcelli.github.io/Launcher/) once, then install Saitama from
-its menu: **OTA** from the [catalog](https://bmorcelli.github.io/Launcher/catalog.html)
-(T-Deck), or **SD** / **WUI** with the app-only `.bin` (either device). A merged
-image flashed over USB overwrites the Launcher. Full steps in the
-[user guide](https://github.com/868meshbot/Saitama/wiki/Installing-Saitama#installing-with-the-launcher).
-
-See [docs/VERSIONING.md](docs/VERSIONING.md) for firmware variant details.
-
-### Map Tiles
+## Map tiles
 
 Map tiles go on a FAT32-formatted SD card, one folder per style:
 
@@ -194,15 +278,80 @@ A graphical downloader with a map preview. Draw a bounding box, pick zoom levels
 Output path: /Volumes/SD/maps/osm/day
 ```
 
-## Project Structure
+---
+
+## Building from source
+
+### Prerequisites
+
+- [PlatformIO](https://platformio.org/) installed (CLI or VS Code extension)
+- USB-C cable
+- A LilyGo T-Deck or T-Deck Plus, or an M5Stack Cardputer ADV with the Cap LoRa-1262
+
+### Build
+
+```bash
+git clone --recurse-submodules https://github.com/868meshbot/Saitama.git
+cd Saitama
+pio run -e t-deck          # T-Deck / T-Deck Plus
+pio run -e cardputer-adv   # Cardputer ADV
+```
+
+### Flash
+
+Hold the trackball center button, press the reset button on the side, then release both. The T-Deck is now in DFU mode.
+
+**First time / recovery (merged binary):**
+```bash
+pio run -e t-deck -t upload
+# Or manually with the merged binary:
+esptool.py --chip esp32s3 --port /dev/ttyUSB0 write_flash 0x0 saitama-merged.bin
+```
+
+**Cardputer ADV:** hold G0 while plugging in USB for download mode, then
+`pio run -e cardputer-adv -t upload`, or flash
+`saitama-cardputer-adv-X.Y.Z-merged.bin` at `0x0` (8 MB flash).
+
+**Updating:** flash the app-only `saitama-<device>-X.Y.Z.bin` at `0x10000`, over USB or through Launcher. Saitama has no Wi-Fi, so it doesn't update itself over the air; Launcher's OTA menu is what downloads a new version.
+
+A merged image (or `pio run -t upload`) overwrites Launcher if it's installed.
+
+### Versioning and releases
+
+Saitama follows [Semantic Versioning](https://semver.org/) with pre-release tags:
+
+- **`-rc.N`** — release candidate. Final testing.
+- **(none)** — stable release.
+
+Current version: **1.6.6** (compiled and tested on LilyGo T-Deck Plus and M5Stack Cardputer ADV)
+
+Each release includes two firmware binaries per device:
+1. **App-only** (`saitama-<device>-X.Y.Z.bin`) — flash at `0x10000`, for updates and Launcher installs
+2. **Merged** (`saitama-<device>-X.Y.Z-merged.bin`) — bootloader + partitions + app, flash at `0x0`
+
+See [docs/VERSIONING.md](docs/VERSIONING.md) for full details.
+
+### Branches
+
+| Branch | Purpose |
+|--------|----------|
+| `main` | Stable releases. Tagged with versions. Don't push directly. |
+| `dev` | Active development. PRs go here. CI must pass before merge. |
+| `lvgl9` | Experimental — LVGL 9.5.0 port. Not for production use. |
+
+Workflow: contribute to `dev` via PR. When stable, merge to `main` and tag a release.
+
+### Project structure
 
 ```
 Saitama/
 ├── src/
 │   ├── main.cpp                  # Entry point: setup() + loop()
 │   ├── version.h                 # Release version
+│   ├── features.h                # Per-board feature switches and sizes
 │   ├── hardware/
-│   │   └── Board.h/cpp           # T-Deck hardware: power, display, keyboard, trackball, touch, GPS, battery
+│   │   ├── Board.h/cpp           # T-Deck hardware: power, display, keyboard, trackball, touch, GPS, battery
+│   │   └── cardputer/            # Cardputer ADV board
 │   ├── mesh/
 │   │   ├── MeshService.h/cpp     # MeshCore bridge: messages, contacts, routes, region scopes, BLE companion
 │   │   └── Fhss.h/cpp            # Frequency hopping
@@ -231,22 +380,22 @@ Saitama/
 │   │   ├── ScreenMP3Player, ScreenPicViewer, ScreenFileManager                    # Media and files
 │   │   ├── Screen2048, ScreenSnake, ScreenZeroXZero                                       # Games
 │   │   ├── ScreenPlaceholder     # GPS skyplot
+│   │   ├── cardputer/            # Cardputer launcher, map, screensaver, key navigation
 │   │   ├── ScopePicker           # Shared region-scope dropdown
 │   │   ├── ListFilter            # Type-to-filter box for lists
 │   │   ├── QRPopup               # QR code sharing
-│   │   ├── Emoji.h/cpp, emoji/   # Emoji image font (172 emoji)
+│   │   ├── Emoji.h/cpp, emoji/   # Emoji image font
 │   │   ├── font_montserrat_*_ext.c  # Extended-Latin fonts
 │   │   └── Theme.h/cpp           # Colours, fonts, text cleanup, signal bars
 │   └── utils/
 │       ├── Config.h/cpp          # Settings (NVS + /ops/settings.json)
-│       ├── ConfigExport.h/cpp    # MeshCore-format import/export
 │       ├── Contacts.h/cpp        # Saved contacts (/ops/contacts.json)
 │       ├── Repeaters.h/cpp       # Saved repeaters (/ops/repeaters.json)
 │       ├── Regions.h/cpp         # Saved region scopes
 │       ├── Crypto.h/cpp          # AES-256-GCM sealing for secrets on SD
 │       ├── IdentityBackup.h/cpp  # Encrypted node identity backup
 │       ├── BtPin.h/cpp           # Bluetooth pairing PIN
-│       ├── SDCard.h/cpp          # SD mount, /ops/ files, message logs
+│       ├── SDCard.h/cpp          # SD mount, /ops/ files, message logs, SD watchdog
 │       ├── Sound.h/cpp, MP3Player.h/cpp  # Speaker: notification sounds, MP3 playback
 │       ├── GpsMgr.h/cpp          # GPS power modes
 │       ├── Keymap.h/cpp, Lang.h/cpp  # Keyboard layouts, UI languages
@@ -257,15 +406,14 @@ Saitama/
 │   ├── MeshCore/                 # Git submodule (mesh protocol) — not modified
 │   └── lv_conf.h                 # LVGL configuration (the one the build uses)
 ├── docs/                         # ARCHITECTURE, HARDWARE, STORED_SECRETS, SECURITY, FHSS, MAP_SYSTEM, VERSIONING, …
-├── scripts/                      # download_tiles.py (map tiles), gen_emoji.py (emoji assets)
+├── scripts/                      # Map tile downloaders, user guide PDF builder, emoji assets
+├── wiki/                         # User guide source (published to the GitHub wiki)
 ├── platformio.ini
 ├── partitions.csv
 └── LICENSE                       # GPL-3.0
 ```
 
-## Architecture
-
-Saitama is layered:
+### Architecture
 
 ```
 ┌─────────────────────────────────┐
@@ -290,34 +438,20 @@ Saitama is layered:
 - **App Logic** manages messages, contacts, settings, map state
 - **UI** renders everything through LVGL with a consistent dark theme
 
-No dynamic memory allocation after setup. No heap fragmentation. This is embedded software.
+Large buffers live in PSRAM and are allocated at startup, keeping the scarce internal RAM free for Bluetooth, encryption and the SD driver.
 
-## Versioning
+---
 
-Saitama follows [Semantic Versioning](https://semver.org/) with pre-release tags:
+## Credits
 
-- **`-rc.N`** — release candidate. Final testing.
-- **(none)** — stable release.
+- [MeshCore](https://github.com/meshcore-dev/MeshCore): the mesh networking library Saitama is built on
+- [NavBoxLib](https://github.com/t413/NavBoxLib) by t413: the T-Deck map renderer
+- [LVGL](https://lvgl.io/), [TFT_eSPI](https://github.com/Bodmer/TFT_eSPI), [ArduinoJson](https://arduinojson.org/)
+- [LilyGo T-Deck](https://github.com/Xinyuan-LilyGO/T-Deck) hardware reference
+- Everyone in [CONTRIBUTORS.md](CONTRIBUTORS.md)
 
-Current version: **1.6.6** (compiled and tested on LilyGo T-Deck Plus and M5Stack Cardputer ADV)
+Developed with AI-assisted tooling; every release is tested on real hardware.
 
-Each release includes two firmware binaries:
-1. **App-only** (`saitama-X.Y.Z.bin`) — for OTA updates, flash at `0x10000`
-2. **Merged** (`saitama-X.Y.Z-merged.bin`) — bootloader + partitions + app, flash at `0x0`
+## Licence
 
-See [docs/VERSIONING.md](docs/VERSIONING.md) for full details.
-
-## Status
-
-Compiled and hardware-tested on a LilyGo T-Deck Plus; the Cardputer ADV build is in beta. Core features (chat, mesh, region scopes, GPS, repeater management, BLE companion) are functional. Edge cases and untested hardware variants are expected — contributions welcome.
-
-## License
-
-This project is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE) for full text. Dependency licenses: MeshCore (MIT), LVGL (MIT), TFT_eSPI (MIT), ArduinoJson (MIT).
-
-## Links
-
-- [MeshCore](https://github.com/meshcore-dev/MeshCore) — the mesh networking library we depend on
-- [LilyGo T-Deck](https://github.com/Xinyuan-LilyGO/T-Deck) — hardware reference
-- [LVGL](https://lvgl.io/) — UI framework
-- [TFT_eSPI](https://github.com/Bodmer/TFT_eSPI) — display driver
+GNU General Public License v3.0 or later. See [LICENSE](LICENSE). Dependency licences: MeshCore (MIT), LVGL (MIT), TFT_eSPI (MIT), ArduinoJson (MIT).

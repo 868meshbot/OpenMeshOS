@@ -57,7 +57,8 @@ This guide covers release **1.6.2** on both supported devices:
 10. [Settings reference](Settings-Reference): every row in Settings
 11. [Terminal commands](Terminal-Commands)
 12. [Backup and security](Backup-and-Security): the SD card, storage password, Bluetooth PIN
-13. [Troubleshooting](Troubleshooting)
+13. [Moving to Saitama](Moving-to-Saitama): bring your identity, contacts and channels from another device
+14. [Troubleshooting](Troubleshooting)
 
 The same identity, keys, contacts and settings work on both devices: the SD card's
 `/ops/` folder can move from one to the other.

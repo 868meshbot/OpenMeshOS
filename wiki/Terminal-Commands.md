@@ -34,6 +34,8 @@ Received messages also appear in the Terminal, as do replies from repeaters.
 |---|---|
 | `card` | Print your business card, to share. |
 | `import <card>` | Add a contact from someone's business card. |
+| `import <file>.txt [--identity]` | Import contacts, repeaters and channels from `/import/<file>.txt`; `--identity` also replaces your identity. See [Moving to Saitama](Moving-to-Saitama). |
+| `export [--with-key]` | Write contacts, repeaters and channels to `/export/`; `--with-key` adds your private key, unencrypted. |
 | `list [n]` | List saved contacts (the last n). |
 | `messages <n\|all>` / `clearmessages` | Show or clear the message log. |
 | `find <id>` | Look up a contact by ID. |

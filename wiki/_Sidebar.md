@@ -20,6 +20,7 @@
 - [Settings reference](Settings-Reference)
 - [Terminal commands](Terminal-Commands)
 - [Backup and security](Backup-and-Security)
+- [Moving to Saitama](Moving-to-Saitama)
 - [Troubleshooting](Troubleshooting)
 
 [Download the PDF guide](https://github.com/868meshbot/Saitama/blob/main/docs/Saitama-User-Guide.pdf)
