@@ -1,6 +1,6 @@
 # CLAUDE.md — Claude Code guide for Saitama
 
-Saitama is open-source standalone firmware for the LilyGo T-Deck Plus (ESP32-S3, SX1262 LoRa, ST7789 320×240, BBQ10 keyboard, trackball, built-in GPS). It runs MeshCore (companion-v1.18.0) as a git submodule and LVGL 8.3 for the UI.
+Saitama is open-source standalone firmware for the LilyGo T-Deck Plus (ESP32-S3, SX1262 LoRa, ST7789 320×240, BBQ10 keyboard, trackball, built-in GPS). It runs MeshCore (companion-v1.19.0) as a git submodule and LVGL 8.3 for the UI.
 
 ---
 
