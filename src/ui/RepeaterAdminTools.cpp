@@ -7,6 +7,8 @@
 // Repeater side (MeshCore simple_repeater, admin login):
 //   password <pw>              → "password now: <pw>"
 //   set guest.password <pw>    → "OK"
+//   set ro.password [<pw>]     → "OK" (MeshCore 1.19+; blank turns read-only
+//                                logins off; older firmware: "unknown config")
 //   REQ_TYPE_GET_ACCESS_LIST   → 6-byte key prefix + permissions per client
 //   setperm <hex> <perms>      → "OK" / "Err - ..."; role 0 (guest) removes the
 //                                entry and accepts a key prefix, any other role
@@ -277,18 +279,18 @@ static void _close()
 // ── Change Password ───────────────────────────────────────────────────
 
 static struct {
-    lv_obj_t* which[2];   // Admin / Guest
+    lv_obj_t* which[3];   // Admin / Guest / Read-only
     lv_obj_t* pw;
     lv_obj_t* pw2;
     lv_obj_t* remember;
-    int       sel;        // 0 admin, 1 guest
+    int       sel;        // 0 admin, 1 guest, 2 read-only
     bool      waiting;
     char      sent[16];   // the password being set (until the reply)
 } s_pw;
 
 static void _pwRefresh()
 {
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 3; i++) {
         bool on = (s_pw.sel == i);
         lv_obj_t* b = s_pw.which[i];
         lv_obj_set_style_bg_color(b, on ? theme::ACCENT : theme::BG, 0);
@@ -313,17 +315,21 @@ static void _onPwSave(lv_event_t* /*e*/)
     if (s_pw.waiting) return;
     const char* a = lv_textarea_get_text(s_pw.pw);
     const char* b = lv_textarea_get_text(s_pw.pw2);
-    if (!a[0])           { _setStatus("Enter a new password", theme::ORANGE); return; }
+    // A blank read-only password turns read-only logins off.
+    if (!a[0] && s_pw.sel != 2) { _setStatus("Enter a new password", theme::ORANGE); return; }
     if (strcmp(a, b))    { _setStatus("The two passwords don't match", theme::ORANGE); return; }
     if (a[0] == ' ')     { _setStatus("A password can't start with a space", theme::ORANGE); return; }
     strncpy(s_pw.sent, a, sizeof(s_pw.sent) - 1);
     s_pw.sent[sizeof(s_pw.sent) - 1] = '\0';
     char cmd[48];
-    if (s_pw.sel == 0) snprintf(cmd, sizeof(cmd), "password %s", s_pw.sent);
-    else               snprintf(cmd, sizeof(cmd), "set guest.password %s", s_pw.sent);
+    if (s_pw.sel == 0)      snprintf(cmd, sizeof(cmd), "password %s", s_pw.sent);
+    else if (s_pw.sel == 1) snprintf(cmd, sizeof(cmd), "set guest.password %s", s_pw.sent);
+    else if (s_pw.sent[0])  snprintf(cmd, sizeof(cmd), "set ro.password %s", s_pw.sent);
+    else                    snprintf(cmd, sizeof(cmd), "set ro.password");
     if (!_send(cmd)) { _setStatus("Send failed", theme::RED); return; }
     s_pw.waiting = true;
-    _expectReply(s_pw.sel == 0 ? "Changing admin password..." : "Changing guest password...");
+    _expectReply(s_pw.sel == 0 ? "Changing admin password..." :
+                 s_pw.sel == 1 ? "Changing guest password..." : "Changing read-only password...");
 }
 
 static bool _pwResponse(const char* text)
@@ -332,10 +338,13 @@ static bool _pwResponse(const char* text)
     bool ok = (s_pw.sel == 0) ? (strncmp(text, "password now:", 13) == 0)
                               : (strcmp(text, "OK") == 0);
     bool err = strncmp(text, "Err", 3) == 0 || strncmp(text, "Error", 5) == 0;
-    if (!ok && !err) return false;
+    bool unknown = strncmp(text, "unknown", 7) == 0 || strncmp(text, "Unknown", 7) == 0;
+    if (!ok && !err && !unknown) return false;
     _gotReply();
     s_pw.waiting = false;
-    if (err) {
+    if (unknown && s_pw.sel == 2) {
+        _setStatus("This repeater has no read-only password (needs MeshCore 1.19)", theme::RED);
+    } else if (err || unknown) {
         _setStatus(text, theme::RED);
     } else if (s_pw.sel == 0) {
         int idx = -1;
@@ -346,8 +355,11 @@ static bool _pwResponse(const char* text)
             updated = repeaters::setAdminPassword(idx, s_pw.sent);
         _setStatus(updated ? "Admin password changed - remembered password updated"
                            : "Admin password changed", theme::GREEN);
-    } else {
+    } else if (s_pw.sel == 1) {
         _setStatus("Guest password changed", theme::GREEN);
+    } else {
+        _setStatus(s_pw.sent[0] ? "Read-only password changed" : "Read-only logins turned off",
+                   theme::GREEN);
     }
     memset(s_pw.sent, 0, sizeof(s_pw.sent));
     return true;
@@ -358,10 +370,14 @@ void openPassword(const uint8_t prefix4[4], const char* name)
     _openWindow(T_PASS, prefix4, name, LV_SYMBOL_EDIT " Password");
     memset(&s_pw, 0, sizeof(s_pw));
 
+    // Three roles share the row (narrow Cardputer screen: no "Which" label).
     lv_obj_t* row = _mkRow(s_body, 28);
-    lv_obj_set_width(_mkLabel(row, "Which", theme::TEXT), 64);
-    s_pw.which[0] = _mkBtn(row, "Admin", theme::BORDER, _onPwWhich, (void*)(intptr_t)0, 80);
-    s_pw.which[1] = _mkBtn(row, "Guest", theme::BORDER, _onPwWhich, (void*)(intptr_t)1, 80);
+    static const char* const kWhich[3] = { "Admin", "Guest", "Read-only" };
+    for (int i = 0; i < 3; i++) {
+        s_pw.which[i] = _mkBtn(row, kWhich[i], theme::BORDER, _onPwWhich, (void*)(intptr_t)i, 10);
+        lv_obj_set_flex_grow(s_pw.which[i], 1);
+        lv_obj_set_style_pad_hor(s_pw.which[i], 2, 0);
+    }
 
     // Repeater passwords are at most 15 characters (NodePrefs char[16]).
     row = _mkRow(s_body, 32);
@@ -387,7 +403,8 @@ void openPassword(const uint8_t prefix4[4], const char* name)
     _mkBtn(row, LV_SYMBOL_SAVE " Save", theme::ACCENT, _onPwSave, nullptr, 96);
 
     _pwRefresh();
-    _setStatus("Sent to the repeater; up to 15 characters", theme::TEXT_MUTED);
+    _setStatus("Sent to the repeater; up to 15 characters. Read-only: leave blank to turn off",
+               theme::TEXT_MUTED);
     lv_group_t* g = lv_group_get_default();
     if (g) lv_group_focus_obj(s_pw.pw);
 }

@@ -288,7 +288,10 @@ public:
     // isCli (optional) is set when the line is a reply to an admin CLI command.
     bool pollContactResponse(char* out, int outMax, bool* isCli = nullptr);
     // Returns true (once) when a login attempt result is ready; ok=true on success.
-    bool pollLoginResult(bool& ok);
+    // role (optional) gets the role the server granted (MeshCore PERM_ACL_*;
+    // 1.19 repeaters have a read-only password besides admin and guest).
+    enum : uint8_t { ROLE_GUEST = 0, ROLE_READ_ONLY = 1, ROLE_READ_WRITE = 2, ROLE_ADMIN = 3 };
+    bool pollLoginResult(bool& ok, uint8_t* role = nullptr);
 
     // ── Radio control / stats ─────────────────────────────────────────
     // Sweep the SX1262 from startMHz in stepMHz increments, storing

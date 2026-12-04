@@ -1133,7 +1133,7 @@ void ScreenRepeaters::tickLoginResult()
     if (!s_awaitingLoginResult) return;
 
     bool ok = false;
-    if (ops::MeshService::instance().pollLoginResult(ok)) {
+    if (ops::MeshService::instance().pollLoginResult(ok, &s_adminRole)) {
         onLoginResult(ok);
         return;
     }
@@ -1298,26 +1298,41 @@ static void _actAccess(lv_event_t*)   { repadmin::openAccess(ScreenRepeaters::ad
 static void _actPassword(lv_event_t*) { repadmin::openPassword(ScreenRepeaters::adminPrefix(), ScreenRepeaters::adminName()); }
 static void _actRegions(lv_event_t*)  { repadmin::openRegions(ScreenRepeaters::adminPrefix(), ScreenRepeaters::adminName()); }
 
+// adminOnly: the repeater answers it only for an admin login (CLI commands,
+// access list). Status and Neighbours work for any login.
 const ScreenRepeaters::AdminAction ScreenRepeaters::kAdminActions[] = {
-    { LV_SYMBOL_REFRESH  "  Status",          ScreenRepeaters::_onAdminStatus    },
-    { LV_SYMBOL_LIST     "  Neighbours",      ScreenRepeaters::_onAdminNbrs      },
-    { LV_SYMBOL_LOOP     "  Clock sync",      ScreenRepeaters::_onAdminClockSync },
-    { LV_SYMBOL_WIFI     "  Send advert",     ScreenRepeaters::_onAdminAdvert    },
-    { LV_SYMBOL_KEYBOARD "  Terminal",        ScreenRepeaters::_onAdminTerminal  },
-    { LV_SYMBOL_EYE_OPEN "  Access control",  _actAccess                         },
-    { LV_SYMBOL_EDIT     "  Change password", _actPassword                       },
-    { LV_SYMBOL_GPS      "  Regions",         _actRegions                        },
-    { LV_SYMBOL_POWER    "  Reboot",          ScreenRepeaters::_onAdminReboot    },
+    { LV_SYMBOL_REFRESH  "  Status",          ScreenRepeaters::_onAdminStatus,    false },
+    { LV_SYMBOL_LIST     "  Neighbours",      ScreenRepeaters::_onAdminNbrs,      false },
+    { LV_SYMBOL_LOOP     "  Clock sync",      ScreenRepeaters::_onAdminClockSync, true  },
+    { LV_SYMBOL_WIFI     "  Send advert",     ScreenRepeaters::_onAdminAdvert,    true  },
+    { LV_SYMBOL_KEYBOARD "  Terminal",        ScreenRepeaters::_onAdminTerminal,  true  },
+    { LV_SYMBOL_EYE_OPEN "  Access control",  _actAccess,                         true  },
+    { LV_SYMBOL_EDIT     "  Change password", _actPassword,                       true  },
+    { LV_SYMBOL_GPS      "  Regions",         _actRegions,                        true  },
+    { LV_SYMBOL_POWER    "  Reboot",          ScreenRepeaters::_onAdminReboot,    true  },
 };
 const int ScreenRepeaters::kAdminActionCount =
     (int)(sizeof(ScreenRepeaters::kAdminActions) / sizeof(ScreenRepeaters::kAdminActions[0]));
 lv_obj_t* ScreenRepeaters::s_adminActionDd = nullptr;
+uint8_t   ScreenRepeaters::s_adminRole = ops::MeshService::ROLE_ADMIN;
+int8_t    ScreenRepeaters::s_adminActionMap[12] = {};
+int       ScreenRepeaters::s_adminActionShown = 0;
+
+static const char* _roleName(uint8_t role)
+{
+    switch (role) {
+        case ops::MeshService::ROLE_GUEST:      return "Guest";
+        case ops::MeshService::ROLE_READ_ONLY:  return "Read-only";
+        case ops::MeshService::ROLE_READ_WRITE: return "Read/Write";
+        default:                                return "Admin";
+    }
+}
 
 void ScreenRepeaters::_onAdminOpen(lv_event_t* e)
 {
     if (!s_adminActionDd) return;
     int i = (int)lv_dropdown_get_selected(s_adminActionDd);
-    if (i >= 0 && i < kAdminActionCount) kAdminActions[i].cb(e);
+    if (i >= 0 && i < s_adminActionShown) kAdminActions[s_adminActionMap[i]].cb(e);
 }
 
 // ── _showAdminPanel() ─────────────────────────────────────────────────
@@ -1347,8 +1362,8 @@ void ScreenRepeaters::_showAdminPanel()
     lv_obj_set_flex_flow(bar, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(bar, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
-    char titleBuf[52];
-    snprintf(titleBuf, sizeof(titleBuf), LV_SYMBOL_SETTINGS "  %s", s_adminName);
+    char titleBuf[72];
+    snprintf(titleBuf, sizeof(titleBuf), LV_SYMBOL_SETTINGS "  %s  (%s)", s_adminName, _roleName(s_adminRole));
     lv_obj_t* titleLbl = lv_label_create(bar);
     lv_obj_set_flex_grow(titleLbl, 1);
     lv_label_set_text(titleLbl, titleBuf);
@@ -1393,8 +1408,16 @@ void ScreenRepeaters::_showAdminPanel()
     {
         static char opts[200];
         size_t n = 0;
-        for (int i = 0; i < kAdminActionCount; i++)
-            n += (size_t)snprintf(opts + n, sizeof(opts) - n, "%s%s", i ? "\n" : "", kAdminActions[i].label);
+        bool admin = (s_adminRole == ops::MeshService::ROLE_ADMIN);
+        static_assert(sizeof(kAdminActions) / sizeof(kAdminActions[0]) <= sizeof(s_adminActionMap),
+                      "s_adminActionMap too small");
+        s_adminActionShown = 0;
+        for (int i = 0; i < kAdminActionCount; i++) {
+            if (kAdminActions[i].adminOnly && !admin) continue;
+            n += (size_t)snprintf(opts + n, sizeof(opts) - n, "%s%s",
+                                  s_adminActionShown ? "\n" : "", kAdminActions[i].label);
+            s_adminActionMap[s_adminActionShown++] = (int8_t)i;
+        }
         lv_dropdown_set_options_static(s_adminActionDd, opts);
     }
     lv_obj_set_style_bg_color(s_adminActionDd, theme::BG, 0);

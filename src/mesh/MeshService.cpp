@@ -379,6 +379,7 @@ class OMSMesh : public BaseChatMesh {
     bool _waitingForLoginResp = false;
     bool _loginResultPending  = false;
     bool _loginResultOk       = false;
+    uint8_t _loginRole        = MeshService::ROLE_ADMIN;   // granted by the last login
 
     // Discover queue — filled by onControlDataRecv() for DISCOVER_RESP packets
     static constexpr int DISCOVER_QUEUE_SIZE = 20;
@@ -1814,6 +1815,12 @@ private:
             _waitingForLoginResp = false;
             _loginResultOk       = isLoginOk;
             _loginResultPending  = true;
+            // Reply: OK, keep-alive (legacy), is-admin, permissions. The role
+            // is in the low bits of permissions; a short reply only has the
+            // is-admin flag, and a bare OK is taken as admin as before.
+            if (payloadLen >= 4)      _loginRole = payload[3] & 0x03;   // PERM_ACL_ROLE_MASK
+            else if (payloadLen >= 3) _loginRole = payload[2] ? MeshService::ROLE_ADMIN : MeshService::ROLE_GUEST;
+            else                      _loginRole = MeshService::ROLE_ADMIN;
         }
 
         OPS_LOG("Mesh", "ContactResponse from %s len=%d payload[0]=0x%02X",
@@ -1977,10 +1984,11 @@ private:
     }
 
 public:
-    bool dequeueLoginResult(bool& ok)
+    bool dequeueLoginResult(bool& ok, uint8_t* role)
     {
         if (!_loginResultPending) return false;
         ok = _loginResultOk;
+        if (role) *role = _loginRole;
         _loginResultPending = false;
         return true;
     }
@@ -3934,8 +3942,8 @@ bool MeshService::pollContactResponse(char* out, int outMax, bool* isCli) {
     return _initialized && the_mesh.dequeueResp(out, outMax, isCli);
 }
 
-bool MeshService::pollLoginResult(bool& ok) {
-    return _initialized && the_mesh.dequeueLoginResult(ok);
+bool MeshService::pollLoginResult(bool& ok, uint8_t* role) {
+    return _initialized && the_mesh.dequeueLoginResult(ok, role);
 }
 
 FhssStatus MeshService::fhssStatus() const {

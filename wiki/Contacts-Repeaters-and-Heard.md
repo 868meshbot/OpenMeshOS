@@ -86,7 +86,13 @@ Once logged in, the admin panel has:
 
 - **Status:** battery, radio, packet counts, airtime, uptime and any sensor readings.
 - **Neighbours:** the repeaters it can hear, with names.
-- **Change Password**, **Access Control** (who may log in), and **Regions** (which
-  region scopes it serves).
+- **Change Password** (admin, guest, or read-only), **Access Control** (who may log
+  in), and **Regions** (which region scopes it serves).
+
+The panel title shows the role the repeater gave you: Admin, Read/Write, Read-only or
+Guest. Repeaters on MeshCore 1.19 or later can have a **read-only password**, which
+lets someone see Status and Neighbours without being able to change anything. With a
+read-only or guest login the panel only offers Status and Neighbours. Leave the
+read-only password blank in Change Password to turn read-only logins off.
 
 Any other repeater command can be sent from the Terminal with `repadmin <cmd>`.

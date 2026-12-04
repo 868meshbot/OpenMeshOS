@@ -91,6 +91,9 @@ private:
 
     static void _showAdminWaiting();
     static void onLoginResult(bool ok);
+    // Role the repeater granted at login (MeshService::ROLE_*). Admin-only
+    // actions are left off the panel for guest / read-only logins.
+    static uint8_t  s_adminRole;
     static void _onWaitCancel(lv_event_t* e);
 
     // ── Admin panel (new LVGL screen shown after successful login) ────
@@ -100,9 +103,12 @@ private:
 
     static void _showAdminPanel();
     // Panel actions: a dropdown of these plus an Open button.
-    struct AdminAction { const char* label; lv_event_cb_t cb; };
+    struct AdminAction { const char* label; lv_event_cb_t cb; bool adminOnly; };
     static const AdminAction kAdminActions[];
     static const int         kAdminActionCount;
+    // Dropdown row → kAdminActions index (only the actions the role allows).
+    static int8_t            s_adminActionMap[12];
+    static int               s_adminActionShown;
     static lv_obj_t*         s_adminActionDd;
     static void _onAdminOpen(lv_event_t* e);
     static void _onAdminStatus(lv_event_t* e);
