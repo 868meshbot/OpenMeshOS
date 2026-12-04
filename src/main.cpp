@@ -119,9 +119,8 @@ void setup() {
     //    Only the hardware-level BLE stack is started here; the companion GATT
     //    service and MeshCore wiring happen in step 6 after the mesh is up.
     if (ops::config::get().bluetoothEnabled) {
-        const auto& cfg = ops::config::get();
         ops::BTCompanionService::instance().init(
-            cfg.callsign[0] ? cfg.callsign : "OPS-NODE", ops::btpin::get());
+            ops::config::bleDeviceName(), ops::btpin::get());
     }
 
     // 5) Initialise UI (LVGL + screen driver) BEFORE LoRa.

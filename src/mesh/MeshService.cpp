@@ -4209,9 +4209,8 @@ void MeshService::applyLoraProfile(uint8_t profile) {
 
 void MeshService::startCompanionBLE()
 {
-    const auto& cfg = ops::config::get();
     ops::BTCompanionService::instance().init(
-        cfg.callsign[0] ? cfg.callsign : "OMS-NODE", ops::btpin::get());
+        ops::config::bleDeviceName(), ops::btpin::get());
     if (_initialized)
         the_mesh.startCompanionInterface(
             ops::BTCompanionService::instance().getInterface());

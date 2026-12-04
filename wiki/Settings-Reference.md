@@ -41,6 +41,7 @@ Cardputer only appear on that device.
 |---|---|
 | **Bluetooth** | Turns the Bluetooth link for the MeshCore phone app on or off. |
 | **Bluetooth PIN** | The pairing PIN, random for each device. Changing it unpairs every phone. |
+| **Bluetooth Name** | The name your phone sees when pairing. Leave it blank to use the device name. Takes effect after a restart. |
 | **Advert** (Cardputer) | How often an advert is sent automatically: Off, 3, 6, 12 (default) or 24 hours. Also in the Advert app; on the T-Deck it's in the Advertise app. |
 | **Telemetry** | Whether others may ask for your battery, temperature and (optionally) position. |
 | **GPS** | Off, Intermittent or On. |
@@ -57,7 +58,7 @@ Cardputer only appear on that device.
 | **Keyboard Layout** | English, French AZERTY or German QWERTZ. |
 | **Serial Output** | The USB serial log on or off. |
 | **Date / Time** | Set the clock by hand (it is set from GPS when there's a fix). |
-| **Timezone** | Hours from UTC. |
+| **Timezone** | Offset from UTC in quarter hours, from UTC-12 to UTC+14 (e.g. UTC+5:30, UTC+5:45). |
 | **Firmware Update** | Shows the installed version. Updates are flashed over USB (see [Installing Saitama](Installing-Saitama)). |
 | **Save Messages** | Save conversations to the SD card (default on). |
 | **Show Hops** / **Show RSSI** | Show hop count and signal strength on received messages. |

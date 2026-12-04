@@ -84,6 +84,8 @@ static void setDefaults(Config& c) {
     c.kbAutoEndMin     = 7 * 60;
     c.serialLog        = true;
     c.launcherStyle    = OPS_LAUNCHER_DEFAULT;
+    c.bleName[0]       = '\0';
+    c.tzOffsetMin      = TZ_UNSET;   // migrated from timezoneOffsetHours
     c.rxBoost          = true;   // matches MeshCore's T-Deck variant (SX126X_RX_BOOSTED_GAIN)
     c.cpuGovernor      = 2;  // Normal — scales down during screensaver/screen-off
     c.fontExtLatin     = false;  // default Standard font; Extended Latin is opt-in
@@ -168,6 +170,8 @@ static void _saveToSD() {
     doc["kbAutoEnd"]    = s_cfg.kbAutoEndMin;
     doc["serialLog"]    = s_cfg.serialLog;
     doc["launcherStyle"] = s_cfg.launcherStyle;
+    doc["bleName"]      = s_cfg.bleName;
+    doc["tzOffMin"]     = s_cfg.tzOffsetMin;
     doc["tcXScale"]     = s_cfg.touchCalXScale;
     doc["tcXOff"]       = s_cfg.touchCalXOff;
     doc["tcYScale"]     = s_cfg.touchCalYScale;
@@ -279,6 +283,9 @@ static bool _loadFromSD() {
     s_cfg.serialLog      = doc["serialLog"] | true;
     s_cfg.launcherStyle  = (uint8_t)(doc["launcherStyle"] | OPS_LAUNCHER_DEFAULT);
     if (s_cfg.launcherStyle > 1) s_cfg.launcherStyle = OPS_LAUNCHER_DEFAULT;
+    strncpy(s_cfg.bleName, doc["bleName"] | "", sizeof(s_cfg.bleName) - 1);
+    s_cfg.bleName[sizeof(s_cfg.bleName) - 1] = '\0';
+    s_cfg.tzOffsetMin    = (int16_t)(doc["tzOffMin"] | (int)TZ_UNSET);   // older backups: from tzOff
     s_cfg.touchCalXScale = doc["tcXScale"] | 1.0f;
     s_cfg.touchCalXOff   = doc["tcXOff"]   | 0.0f;
     s_cfg.touchCalYScale = doc["tcYScale"] | 1.0f;
@@ -335,8 +342,23 @@ const Config& config::get() { return s_cfg; }
 // firmware sharing the namespace. A backlight under the Settings minimum
 // (128) left a keyboard-only device on a black screen with no way back.
 // Returns true when something was changed (the caller saves).
-static bool _sanitize(Config& c) {
+// Fills tzOffsetMin from the whole-hour field (blobs and backups from before
+// it existed, or a bad value) and keeps the hour field in step for older
+// firmware. Returns true when tzOffsetMin was changed.
+static bool _normTimezone(Config& c) {
     bool fixed = false;
+    if (c.tzOffsetMin == TZ_UNSET || c.tzOffsetMin < TZ_MIN_MIN || c.tzOffsetMin > TZ_MAX_MIN) {
+        c.tzOffsetMin = (int16_t)(c.timezoneOffsetHours * 60);
+        if (c.tzOffsetMin < TZ_MIN_MIN || c.tzOffsetMin > TZ_MAX_MIN) c.tzOffsetMin = 0;
+        fixed = true;
+    }
+    c.timezoneOffsetHours = (int8_t)(c.tzOffsetMin / 60);
+    return fixed;
+}
+
+static bool _sanitize(Config& c) {
+    bool fixed = _normTimezone(c);
+    c.bleName[sizeof(c.bleName) - 1] = '\0';
     if (c.brightness < 128 || c.brightness > 255) {
         OPS_LOG("Config", "Brightness %d out of range - reset to 200", c.brightness);
         c.brightness = 200;
@@ -550,6 +572,7 @@ void config::save() {
         OPS_LOG("Config", "Failed to open NVS for write");
         return;
     }
+    _normTimezone(s_cfg);
     // Single blob — 1 NVS entry regardless of how many fields Config has.
     prefs.putBytes("cfg", &s_cfg, sizeof(s_cfg));
     prefs.end();
@@ -593,7 +616,23 @@ bool config::kbAutoWindowActive() {
 }
 
 time_t config::localEpoch() {
-    return time(nullptr) + (time_t)s_cfg.timezoneOffsetHours * 3600;
+    int16_t m = (s_cfg.tzOffsetMin == TZ_UNSET) ? (int16_t)(s_cfg.timezoneOffsetHours * 60)
+                                                : s_cfg.tzOffsetMin;
+    return time(nullptr) + (time_t)m * 60;
+}
+
+const char* config::bleDeviceName() {
+    if (s_cfg.bleName[0])  return s_cfg.bleName;
+    if (s_cfg.callsign[0]) return s_cfg.callsign;
+    return "OPS-NODE";
+}
+
+void config::setTimezoneMinutes(int minutes) {
+    minutes = (minutes >= 0) ? (minutes + 7) / 15 * 15 : -((-minutes + 7) / 15 * 15);
+    if (minutes < TZ_MIN_MIN) minutes = TZ_MIN_MIN;
+    if (minutes > TZ_MAX_MIN) minutes = TZ_MAX_MIN;
+    s_cfg.tzOffsetMin = (int16_t)minutes;
+    save();
 }
 
 void config::setTouchCal(float xScale, float xOff, float yScale, float yOff) {

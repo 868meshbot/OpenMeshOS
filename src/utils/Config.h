@@ -58,7 +58,8 @@ struct Config {
     // Packet forwarding and path preferences
     bool       autoForward;       // forward received mesh packets (default true)
     uint8_t    pathHashSz;        // routing path hash size for our floods: 0/1 = 1-byte (default), 2 = 2-byte, 3 = 3-byte
-    // Timezone: whole-hour UTC offset applied to all time displays (-11 to +11)
+    // Timezone in whole hours: superseded by tzOffsetMin (end of struct), still
+    // written (tzOffsetMin / 60) so older firmware keeps a close value.
     int8_t     timezoneOffsetHours;
     // Scope / region tag for flood-scoped transmissions (empty = no scope)
     char       scopeTag[16];
@@ -125,7 +126,17 @@ struct Config {
     bool       serialLog;
     // Cardputer launcher: 0 = Menu (list, default), 1 = Carousel.
     uint8_t    launcherStyle;
+    // Bluetooth device name the phone sees (MeshCore 1.19 "ble.name"); empty =
+    // the node name. Takes effect at the next start of the BLE stack.
+    char       bleName[24];
+    // UTC offset in minutes, quarter-hour steps (-720..+840), applied to all
+    // time displays. TZ_UNSET until migrated from timezoneOffsetHours.
+    int16_t    tzOffsetMin;
 };
+
+static constexpr int16_t TZ_UNSET   = INT16_MIN;
+static constexpr int16_t TZ_MIN_MIN = -12 * 60;
+static constexpr int16_t TZ_MAX_MIN =  14 * 60;
 
 // Values for Config::radioPowerMode.
 enum RadioPowerMode : uint8_t {
@@ -156,7 +167,12 @@ namespace config {
     void setChannelNotify(int idx, bool notify);
     void setChannelIcon(int idx, const char* icon);
 
-    // Returns time(nullptr) adjusted by timezoneOffsetHours.
+    // The name BLE advertises: bleName, else the node name.
+    const char* bleDeviceName();
+    // Sets the UTC offset (minutes, rounded to 15) and saves.
+    void setTimezoneMinutes(int minutes);
+
+    // Returns time(nullptr) adjusted by tzOffsetMin.
     // Use with gmtime_r() wherever local time needs to be displayed.
     time_t localEpoch();
     // True while night mode is on and the local time is inside its window

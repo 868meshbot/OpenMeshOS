@@ -67,6 +67,16 @@ extern const lv_font_t font_montserrat_12_ext;
 
 namespace ops { namespace ui {
 
+
+// UTC offset in quarter hours → "UTC", "UTC+2", "UTC+5:30", "UTC-3:30".
+static void _fmtTzVal(char* buf, size_t len, int quarters) {
+    int m = quarters * 15;
+    int a = m < 0 ? -m : m;
+    if (m == 0)        snprintf(buf, len, "UTC");
+    else if (a % 60)   snprintf(buf, len, "UTC%c%d:%02d", m < 0 ? '-' : '+', a / 60, a % 60);
+    else               snprintf(buf, len, "UTC%c%d", m < 0 ? '-' : '+', a / 60);
+}
+
 static constexpr int TOP_H = OPS_TOP_H;
 
 lv_obj_t* ScreenSettings::_screen = nullptr;
@@ -467,6 +477,7 @@ void ScreenSettings::_buildList(lv_obj_t* parent) {
         char pinStr[8];
         snprintf(pinStr, sizeof(pinStr), "%06lu", (unsigned long)ops::btpin::get());
         _addRow(_list, LV_SYMBOL_BLUETOOTH, "Bluetooth PIN", pinStr, 41);
+        _addRow(_list, LV_SYMBOL_BLUETOOTH, "Bluetooth Name", ops::config::bleDeviceName(), 49);
     }
 #if OPS_FEAT_SOUND
     {
@@ -544,10 +555,8 @@ void ScreenSettings::_buildList(lv_obj_t* parent) {
     _addRow(_list, LV_SYMBOL_LOOP, lang::tr(lang::TR_DATE_TIME), dtBuf, 10);
 
     // Timezone row
-    char tzBuf[8] = "UTC";
-    int tzOff = cfg.timezoneOffsetHours;
-    if (tzOff > 0)       snprintf(tzBuf, sizeof(tzBuf), "UTC+%d", tzOff);
-    else if (tzOff < 0)  snprintf(tzBuf, sizeof(tzBuf), "UTC%d",  tzOff);
+    char tzBuf[12];
+    _fmtTzVal(tzBuf, sizeof(tzBuf), cfg.tzOffsetMin / 15);
     _addRow(_list, LV_SYMBOL_LOOP, lang::tr(lang::TR_TIMEZONE), tzBuf, 20);
     _addRow(_list, LV_SYMBOL_DOWNLOAD, lang::tr(lang::TR_FW_UPDATE), "v" OPS_VERSION_STRING, 11);
     _addRow(_list, LV_SYMBOL_PLUS, lang::tr(lang::TR_AUTO_ADD),     "", 12);
@@ -666,13 +675,24 @@ static void _closeModal(lv_obj_t* modal) {
     if (modal) lv_obj_del_async(modal);
 }
 
+// The name dialog edits the node name, or (s_nameDlgBle) the Bluetooth name.
+static bool s_nameDlgBle = false;
+
 static void _onModalSave(lv_event_t* e) {
     lv_obj_t* modal = static_cast<lv_obj_t*>(lv_event_get_user_data(e));
     // Find the textarea (second child of the content panel = child 1)
     lv_obj_t* content = lv_obj_get_child(modal, 0);
     lv_obj_t* ta = lv_obj_get_child(content, 1);  // title(0), textarea(1), btnrow(2)
     const char* txt = lv_textarea_get_text(ta);
-    if (txt && txt[0] != '\0') {
+    if (s_nameDlgBle) {
+        // Empty = follow the node name. MeshCore refuses these in names.
+        if (txt && strpbrk(txt, "[]\\:,?*")) return;
+        auto& cfg = const_cast<ops::Config&>(ops::config::get());
+        strncpy(cfg.bleName, txt ? txt : "", sizeof(cfg.bleName) - 1);
+        cfg.bleName[sizeof(cfg.bleName) - 1] = '\0';
+        ops::config::save();
+        OPS_LOG("Settings", "Bluetooth name saved: %s (after restart)", ops::config::bleDeviceName());
+    } else if (txt && txt[0] != '\0') {
         ops::config::setCallsign(txt);
         ops::MeshService::instance().setCallsign(txt);
         OPS_LOG("Settings", "Device name saved: %s", txt);
@@ -693,7 +713,8 @@ static void _onModalKey(lv_event_t* e) {
     }
 }
 
-static void _openNameDialog() {
+static void _openNameDialog(bool ble = false) {
+    s_nameDlgBle = ble;
     // Semi-transparent overlay that blocks the list
     lv_obj_t* modal = lv_obj_create(lv_scr_act());
     lv_obj_set_size(modal, OPS_SCREEN_W, OPS_SCREEN_H);
@@ -721,7 +742,7 @@ static void _openNameDialog() {
 
     // Title
     lv_obj_t* title = lv_label_create(panel);
-    lv_label_set_text(title, "Username");
+    lv_label_set_text(title, ble ? "Bluetooth name (after restart)" : "Username");
     lv_obj_set_style_text_color(title, theme::ACCENT, 0);
     lv_obj_set_style_text_font(title, &lv_font_montserrat_12, 0);
 
@@ -733,9 +754,16 @@ static void _openNameDialog() {
     lv_obj_set_style_border_color(ta, theme::ACCENT, 0);
     lv_obj_set_style_border_width(ta, 1, 0);
     lv_obj_set_style_text_font(ta, theme::bodyFont10(), 0);
-    lv_textarea_set_max_length(ta, 15);
-    lv_textarea_set_one_line(ta, true);
-    lv_textarea_set_text(ta, ops::config::get().callsign);
+    if (ble) {
+        lv_textarea_set_max_length(ta, sizeof(ops::config::get().bleName) - 1);
+        lv_textarea_set_one_line(ta, true);
+        lv_textarea_set_placeholder_text(ta, "blank = node name");
+        lv_textarea_set_text(ta, ops::config::get().bleName);
+    } else {
+        lv_textarea_set_max_length(ta, 15);
+        lv_textarea_set_one_line(ta, true);
+        lv_textarea_set_text(ta, ops::config::get().callsign);
+    }
 
     // Button row
     lv_obj_t* row = lv_obj_create(panel);
@@ -1578,7 +1606,7 @@ static void _onSTSave(lv_event_t* /*e*/) {
     t.tm_mon  = getVal(s_stCtx.taMon) - 1;
     t.tm_year = (2000 + getVal(s_stCtx.taYear)) - 1900;  // YY → 20YY
     // User entered local time; convert to UTC by subtracting the offset before storing.
-    time_t ts = mktime(&t) - (time_t)ops::config::get().timezoneOffsetHours * 3600;
+    time_t ts = mktime(&t) - (ops::config::localEpoch() - time(nullptr));
     struct timeval tv = { ts, 0 };
     settimeofday(&tv, nullptr);
     OPS_LOG("Settings", "Time set: %04d-%02d-%02d %02d:%02d",
@@ -1858,24 +1886,17 @@ static void _openNotificationsDialog() {
 struct TzCtx { lv_obj_t* modal; lv_obj_t* slider; lv_obj_t* valLbl; };
 static TzCtx s_tzCtx;
 
-static void _fmtTzVal(char* buf, size_t len, int off) {
-    if (off == 0)       snprintf(buf, len, "UTC");
-    else if (off > 0)   snprintf(buf, len, "UTC+%d", off);
-    else                snprintf(buf, len, "UTC%d",  off);
-}
 
 static void _onTzSlide(lv_event_t* /*e*/) {
     int v = (int)lv_slider_get_value(s_tzCtx.slider);
-    char buf[10];
+    char buf[12];
     _fmtTzVal(buf, sizeof(buf), v);
     lv_label_set_text(s_tzCtx.valLbl, buf);
 }
 
 static void _onTzSave(lv_event_t* /*e*/) {
     int v = (int)lv_slider_get_value(s_tzCtx.slider);
-    auto& cfg = const_cast<ops::Config&>(ops::config::get());
-    cfg.timezoneOffsetHours = (int8_t)v;
-    ops::config::save();
+    ops::config::setTimezoneMinutes(v * 15);
     _delModal(s_tzCtx.modal);
     ScreenSettings::show();
 }
@@ -1916,18 +1937,19 @@ static void _openTimezoneDialog() {
     lv_obj_set_style_text_font(title, &lv_font_montserrat_12, 0);
 
     // Current value label
-    int curOff = (int)ops::config::get().timezoneOffsetHours;
+    int curOff = ops::config::get().tzOffsetMin / 15;
     s_tzCtx.valLbl = lv_label_create(panel);
-    char initBuf[10];
+    char initBuf[12];
     _fmtTzVal(initBuf, sizeof(initBuf), curOff);
     lv_label_set_text(s_tzCtx.valLbl, initBuf);
     lv_obj_set_style_text_color(s_tzCtx.valLbl, theme::TEXT, 0);
     lv_obj_set_style_text_font(s_tzCtx.valLbl, &lv_font_montserrat_12, 0);
 
-    // Slider: -11 to +11 (whole-hour UTC offsets)
+    // Slider in quarter hours: UTC-12:00 to UTC+14:00 (India +5:30, Nepal
+    // +5:45, Newfoundland -3:30 ...).
     s_tzCtx.slider = lv_slider_create(panel);
     lv_obj_set_width(s_tzCtx.slider, 220);
-    lv_slider_set_range(s_tzCtx.slider, -11, 11);
+    lv_slider_set_range(s_tzCtx.slider, ops::TZ_MIN_MIN / 15, ops::TZ_MAX_MIN / 15);
     lv_slider_set_value(s_tzCtx.slider, curOff, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(s_tzCtx.slider, theme::PRIMARY, LV_PART_INDICATOR);
     lv_obj_set_style_bg_color(s_tzCtx.slider, theme::ACCENT, LV_PART_KNOB);
@@ -5757,6 +5779,10 @@ void ScreenSettings::_onItemClick(lv_event_t* e) {
 
         case 38:  // DM Retries → two-slider dialog
             _openDmRetryDialog();
+            return;
+
+        case 49:  // Bluetooth Name → name dialog in BLE mode
+            _openNameDialog(true);
             return;
 
         case 41:  // Bluetooth PIN → view / change / randomise
